@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Savì - Statistiche Avanzate</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Jost:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        logo: ['Jost', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            light: '#e8d2a6',
+                            DEFAULT: '#b38b45',
+                            dark: '#8f6e36',
+                        },
+                        surface: '#1c1c1c',
+                        background: '#101010',
+                        'background-alt': '#161616',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, #1f1f1f 0%, #171717 100%);
+            border: 1px solid #333;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #b38b45;
+            transform: translateY(-2px);
+        }
+
+        /* Skeleton Loading Animation */
+        .skeleton {
+            background: linear-gradient(90deg, #222 25%, #333 50%, #222 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-background text-gray-200 font-sans antialiased pb-24 min-h-screen flex flex-col">
+
+    <!-- HEADER FISSO -->
+    <header
+        class="sticky top-0 z-40 bg-[#0a0a0a]/90 backdrop-blur-md border-b border-gray-800 shadow-lg px-4 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <span class="font-logo font-bold text-2xl tracking-widest text-brand">SAVÌ</span>
+            <span class="h-6 w-px bg-gray-700"></span>
+            <span class="text-sm font-medium text-gray-400 uppercase tracking-widest">Statistiche</span>
+        </div>
+        <div class="flex gap-2">
+            <a href="admin.html"
+                class="text-sm font-semibold text-white bg-gray-800 px-4 py-2 rounded-lg hover:bg-gray-700 active:scale-95 transition flex items-center gap-2">
+                <i class="bi bi-arrow-left"></i> Torna al Menu
+            </a>
+            <button onclick="doLogout()"
+                class="text-sm font-semibold text-white bg-red-900/40 border border-red-900/50 px-4 py-2 rounded-lg hover:bg-red-800/60 active:scale-95 transition hidden md:block">
+                Esci
+            </button>
+        </div>
+    </header>
+
+    <!-- ALERT / ERRORE -->
+    <div id="error-alert"
+        class="hidden max-w-7xl mx-auto mt-4 mx-4 bg-red-900/30 border border-red-500/50 text-red-200 p-4 rounded-xl flex items-center gap-3">
+        <i class="bi bi-exclamation-triangle-fill text-xl"></i>
+        <span id="error-message">Errore nel caricamento delle statistiche. Controlla la connessione.</span>
+    </div>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main class="flex-1 w-full max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
+
+        <div class="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-white mb-2">Performance Menu Digitale</h1>
+                <p class="text-gray-400 text-sm">Panoramica delle visualizzazioni e dei click sui prodotti.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                <button onclick="exportCSV()"
+                    class="bg-[#1f1f1f] text-gray-300 hover:text-white border border-gray-800 hover:border-brand rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors flex items-center gap-2">
+                    <i class="bi bi-download text-brand"></i> Esporta
+                </button>
+                <div
+                    class="flex items-center gap-2 bg-[#1f1f1f] p-1.5 rounded-xl border border-gray-800 focus-within:border-brand transition-colors">
+                    <i class="bi bi-calendar-event text-gray-400 pl-2"></i>
+                    <select id="date-filter" onchange="toggleCustomDates()"
+                        class="bg-transparent text-white text-sm font-semibold outline-none border-none py-1 pr-4 cursor-pointer appearance-none">
+                        <option value="7" class="bg-[#1f1f1f]">Ultimi 7 Giorni</option>
+                        <option value="30" class="bg-[#1f1f1f]" selected>Ultimi 30 Giorni</option>
+                        <option value="90" class="bg-[#1f1f1f]">Ultimi 90 Giorni</option>
+                        <option value="0" class="bg-[#1f1f1f]">Tutto il tempo</option>
+                        <option value="custom" class="bg-[#1f1f1f]">Personalizzato...</option>
+                    </select>
+                    <i class="bi bi-chevron-down text-gray-500 pr-2 text-xs pointer-events-none"></i>
+                </div>
+
+                <!-- Custom Date Pickers (Hidden by default) -->
+                <div id="custom-date-container"
+                    class="hidden flex items-center gap-2 bg-[#1f1f1f] p-1.5 rounded-xl border border-gray-800">
+                    <input type="date" id="start-date"
+                        class="bg-transparent text-white text-sm outline-none border-none [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert pr-1">
+                    <span class="text-gray-500">-</span>
+                    <input type="date" id="end-date"
+                        class="bg-transparent text-white text-sm outline-none border-none [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert pl-1">
+                    <button onclick="loadStats()"
+                        class="bg-brand hover:bg-brand-dark text-white rounded px-3 py-1 text-sm font-bold transition-colors ml-1">Applica</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI CARDS (Overview) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
+            <div class="stat-card rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 text-gray-800/50 text-7xl"><i class="bi bi-cursor-fill"></i></div>
+                <h3 class="text-gray-400 text-sm font-bold uppercase tracking-wider mb-2 relative z-10"
+                    id="kpi-main-lbl">Periodo Selezionato</h3>
+                <div class="text-4xl font-black text-white relative z-10 flex items-end gap-3" id="kpi-main">
+                    <div><span class="skeleton block w-16 h-10 rounded"></span></div>
+                </div>
+                <div class="text-xs text-brand mt-2 font-medium relative z-10" id="kpi-main-desc">Rispetto al periodo
+                    precedente</div>
+            </div>
+            <div class="stat-card rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 text-gray-800/50 text-7xl"><i class="bi bi-calendar-day-fill"></i>
+                </div>
+                <h3 class="text-gray-400 text-sm font-bold uppercase tracking-wider mb-2 relative z-10">Oggi</h3>
+                <div class="text-4xl font-black text-white relative z-10" id="kpi-today"><span
+                        class="skeleton block w-16 h-10 rounded"></span></div>
+                <div class="text-xs text-brand mt-2 font-medium relative z-10">Click totali nelle ultime 24h</div>
+            </div>
+            <div class="stat-card rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 text-gray-800/50 text-7xl"><i class="bi bi-calendar-week-fill"></i>
+                </div>
+                <h3 class="text-gray-400 text-sm font-bold uppercase tracking-wider mb-2 relative z-10">Ultimi 7 Giorni
+                </h3>
+                <div class="text-4xl font-black text-white relative z-10" id="kpi-week"><span
+                        class="skeleton block w-20 h-10 rounded"></span></div>
+                <div class="text-xs text-brand mt-2 font-medium relative z-10">Andamento settimanale</div>
+            </div>
+            <div
+                class="stat-card rounded-2xl p-6 shadow-xl relative overflow-hidden bg-gradient-to-br border-red-900/30">
+                <div class="absolute -right-4 -top-4 text-red-900/10 text-7xl"><i
+                        class="bi bi-exclamation-octagon-fill"></i></div>
+                <h3 class="text-red-400/80 text-sm font-bold uppercase tracking-wider mb-2 relative z-10">Occasioni
+                    Perse</h3>
+                <div class="text-4xl font-black text-white relative z-10" id="kpi-missed"><span
+                        class="skeleton block w-16 h-10 rounded bg-red-900/20"></span></div>
+                <div class="text-xs text-red-500/80 mt-2 font-medium relative z-10">Click su prodotti "Sold Out"</div>
+            </div>
+        </div>
+
+        <!-- GRAFICI E WIDGET AVANZATI -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Grafico Lineare Andamento -->
+            <div class="lg:col-span-2 bg-[#161616] border border-gray-800 rounded-2xl p-4 md:p-6 shadow-xl">
+                <h3 class="text-white font-bold mb-6 flex items-center gap-2 border-b border-gray-800 pb-3">
+                    <i class="bi bi-graph-up text-brand"></i> Andamento Trend Giornaliero
+                </h3>
+                <div class="relative w-full h-64 md:h-80">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Heatmap Oraria (Bar) -->
+            <div class="bg-[#161616] border border-gray-800 rounded-2xl p-4 md:p-6 shadow-xl">
+                <h3 class="text-white font-bold mb-6 flex items-center gap-2 border-b border-gray-800 pb-3">
+                    <i class="bi bi-clock-history text-brand"></i> Heatmap Oraria
+                </h3>
+                <div class="relative w-full h-64 text-center flex items-center justify-center">
+                    <canvas id="hourlyChart"></canvas>
+                </div>
+                <p class="text-xs text-gray-500 mt-4 text-center">Fasce orarie di maggior interesse.</p>
+            </div>
+
+            <!-- Grafico Dispositivi (Donut) -->
+            <div
+                class="bg-[#161616] border border-gray-800 rounded-2xl p-4 md:p-6 shadow-xl flex flex-col items-center">
+                <h3 class="text-white font-bold mb-4 w-full flex items-center gap-2 border-b border-gray-800 pb-3">
+                    <i class="bi bi-phone text-brand"></i> Tipologia Dispositivi
+                </h3>
+                <div class="relative w-full max-w-[200px] h-48 flex-1 flex justify-center items-center">
+                    <canvas id="deviceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Top Categorie -->
+            <div class="lg:col-span-2 bg-[#161616] border border-gray-800 rounded-2xl p-4 md:p-6 shadow-xl">
+                <h3 class="text-white font-bold mb-1 flex items-center gap-2">
+                    <i class="bi bi-pie-chart text-brand"></i> Categorie Popolari
+                </h3>
+                <p class="text-xs text-gray-500 mb-4 border-b border-gray-800 pb-3" id="cat-subtitle"></p>
+                <div id="categories-list" class="space-y-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 mt-4">
+                    <!-- Skeletons -->
+                    <div class="w-full h-10 skeleton rounded-xl"></div>
+                    <div class="w-full h-10 skeleton rounded-xl"></div>
+                    <div class="w-full h-10 skeleton rounded-xl"></div>
+                    <div class="w-full h-10 skeleton rounded-xl"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CLASSIFICHE TABELLARI -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Classifica Prodotti -->
+            <div class="bg-[#161616] border border-gray-800 rounded-2xl shadow-xl overflow-hidden flex flex-col">
+                <div class="p-6 border-b border-gray-800">
+                    <h3 class="text-white font-bold flex items-center gap-2">
+                        <i class="bi bi-trophy text-brand"></i> I 20 Prodotti Più Cliccati
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-1" id="prod-subtitle"></p>
+                </div>
+                <div class="overflow-x-auto overflow-y-auto max-h-[400px]">
+                    <table class="w-full text-left text-sm relative">
+                        <thead
+                            class="bg-[#1f1f1f] text-gray-400 uppercase font-bold text-[10px] tracking-wider sticky top-0 z-10 shadow-sm">
+                            <tr>
+                                <th class="px-4 py-3">Pos.</th>
+                                <th class="px-4 py-3">Nome</th>
+                                <th class="px-4 py-3 text-right">Interesse</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-table-body" class="divide-y divide-gray-800">
+                            <tr>
+                                <td class="px-4 py-4" colspan="3"><span
+                                        class="w-full h-6 rounded skeleton block"></span></td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-4" colspan="3"><span class="w-3/4 h-6 rounded skeleton block"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Classifica Drink Pairings -->
+            <div class="bg-[#161616] border border-gray-800 rounded-2xl shadow-xl overflow-hidden flex flex-col">
+                <div class="p-6 border-b border-gray-800">
+                    <h3 class="text-white font-bold flex items-center gap-2">
+                        <i class="bi bi-cup-straw text-brand"></i> Top Drink Suggeriti Convertiti
+                    </h3>
+                </div>
+                <div class="overflow-x-auto overflow-y-auto max-h-[400px]">
+                    <table class="w-full text-left text-sm relative">
+                        <thead
+                            class="bg-[#1f1f1f] text-gray-400 uppercase font-bold text-[10px] tracking-wider sticky top-0 z-10 shadow-sm">
+                            <tr>
+                                <th class="px-4 py-3">Pos.</th>
+                                <th class="px-4 py-3">Nome Drink</th>
+                                <th class="px-4 py-3 text-right">Conversioni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pairings-table-body" class="divide-y divide-gray-800">
+                            <tr>
+                                <td class="px-4 py-4" colspan="3"><span
+                                        class="w-full h-6 rounded skeleton block"></span></td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-4" colspan="3"><span class="w-3/4 h-6 rounded skeleton block"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Classifica Link & Azioni -->
+            <div class="bg-[#161616] border border-gray-800 rounded-2xl shadow-xl overflow-hidden flex flex-col">
+                <div class="p-6 border-b border-gray-800">
+                    <h3 class="text-white font-bold flex items-center gap-2">
+                        <i class="bi bi-link-45deg text-brand"></i> Link & Azioni
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-1">Interazioni con tasti esterni (es. Tripadvisor, Chiamate,
+                        WhatsApp)</p>
+                </div>
+                <div class="overflow-x-auto overflow-y-auto max-h-[400px]">
+                    <table class="w-full text-left text-sm relative">
+                        <thead
+                            class="bg-[#1f1f1f] text-gray-400 uppercase font-bold text-[10px] tracking-wider sticky top-0 z-10 shadow-sm">
+                            <tr>
+                                <th class="px-4 py-3">Pos.</th>
+                                <th class="px-4 py-3">Azione</th>
+                                <th class="px-4 py-3 text-right">Click</th>
+                            </tr>
+                        </thead>
+                        <tbody id="actions-table-body" class="divide-y divide-gray-800">
+                            <tr>
+                                <td class="px-4 py-4" colspan="3"><span
+                                        class="w-full h-6 rounded skeleton block"></span></td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-4" colspan="3"><span class="w-3/4 h-6 rounded skeleton block"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SCRIPT LOGIC -->
+    <script>
+        const API_URL = 'api/api_manager.php';
+        let trendChartInstance = null;
+        let deviceChartInstance = null;
+        let hourlyChartInstance = null;
+        let currentStatsData = null;
+
+        // Inizializzazione
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuthAndLoad();
+        });
+
+        // Controlla il login
+        async function checkAuthAndLoad() {
+            try {
+                const formData = new FormData();
+                formData.append('action', 'check_auth');
+
+                const csrfToken = sessionStorage.getItem('csrf_token') || '';
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-CSRF-Token': csrfToken }
+                });
+                const auth = await response.json();
+
+                if (auth.is_admin) {
+                    // Salva il token in sessionStorage nel caso la pagina sia stata aperta in un nuovo tab
+                    if (auth.csrf_token) {
+                        sessionStorage.setItem('csrf_token', auth.csrf_token);
+                    }
+                    loadStats();
+                } else {
+                    // Se non è admin, reindirizziamolo all'admin per il login
+                    window.location.href = 'admin.html';
+                }
+            } catch (err) {
+                console.error("Auth check err", err);
+                showError("Impossibile verificare l'accesso.");
+            }
+        }
+
+        function doLogout() {
+            const fd = new FormData();
+            fd.append('action', 'logout');
+
+            const csrfToken = sessionStorage.getItem('csrf_token') || '';
+            fetch(API_URL, {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-CSRF-Token': csrfToken }
+            }).then(() => window.location.href = 'admin.html');
+        }
+
+        function showError(msg) {
+            document.getElementById('error-alert').classList.remove('hidden');
+            document.getElementById('error-message').textContent = msg;
+        }
+
+        function toggleCustomDates() {
+            const filterVal = document.getElementById('date-filter').value;
+            const customContainer = document.getElementById('custom-date-container');
+            if (filterVal === 'custom') {
+                customContainer.classList.remove('hidden');
+                // Se non ci sono date impostate, metti la data di oggi e 30 gg fa
+                if (!document.getElementById('end-date').value) {
+                    const today = new Date();
+                    document.getElementById('end-date').value = today.toISOString().split('T')[0];
+                    const past = new Date();
+                    past.setDate(today.getDate() - 30);
+                    document.getElementById('start-date').value = past.toISOString().split('T')[0];
+                }
+            } else {
+                customContainer.classList.add('hidden');
+                loadStats();
+            }
+        }
+
+        async function loadStats() {
+            try {
+                // Mostra un effetto caricamento (opzionale) sulle liste
+                document.getElementById('products-table-body').innerHTML = `<tr><td colspan="4" class="px-6 py-6 text-center"><span class="spinner float-none border-gray-500 border-t-brand"></span></td></tr>`;
+                document.getElementById('categories-list').innerHTML = `<div class="text-center py-4"><span class="spinner float-none border-gray-500 border-t-brand"></span></div>`;
+
+                const filterVal = document.getElementById('date-filter').value;
+                const fd = new FormData();
+                fd.append('action', 'get_stats');
+
+                if (filterVal === 'custom') {
+                    const sd = document.getElementById('start-date').value;
+                    const ed = document.getElementById('end-date').value;
+                    if (!sd || !ed) {
+                        showError("Seleziona sia la data di inizio che quella di fine.");
+                        return;
+                    }
+                    if (sd > ed) {
+                        showError("La data di inizio non può essere successiva alla data di fine.");
+                        return;
+                    }
+                    document.getElementById('error-alert').classList.add('hidden');
+                    fd.append('start_date', sd);
+                    fd.append('end_date', ed);
+                } else {
+                    fd.append('days', filterVal);
+                }
+
+                const csrfToken = sessionStorage.getItem('csrf_token') || '';
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    body: fd,
+                    headers: { 'X-CSRF-Token': csrfToken }
+                });
+
+                if (!res.ok) throw new Error("Errore network");
+                const data = await res.json();
+
+                if (data.error || data.success === false) {
+                    showError(data.message || "Sessione scaduta o errore server.");
+                    setTimeout(() => window.location.href = 'admin.html', 2000);
+                    return;
+                }
+
+                currentStatsData = data;
+                renderStats(data);
+
+            } catch (e) {
+                console.error("Load stats err", e);
+                showError("Errore nel recupero dati dal server.");
+            }
+        }
+
+        function renderStats(data) {
+            // Aggiorna etichette filtro
+            let filterLabel = "";
+            if (data.start_date && data.end_date) { // Custom
+                // Formatta le date per l'interfaccia (es: dd/mm/yyyy)
+                const formatD = (dStr) => {
+                    const [y, m, d] = dStr.split('-');
+                    return `${d}/${m}/${y.slice(2)}`;
+                };
+                filterLabel = `(Dal ${formatD(data.start_date)} al ${formatD(data.end_date)})`;
+            } else if (data.filter_days > 0) {
+                filterLabel = `(Ultimi ${data.filter_days} giorni)`;
+            } else {
+                filterLabel = `(Tutti i dati storici)`;
+            }
+
+            if (document.getElementById('cat-subtitle')) document.getElementById('cat-subtitle').textContent = filterLabel;
+            if (document.getElementById('prod-subtitle')) document.getElementById('prod-subtitle').textContent = `Dati filtrati per: ${filterLabel}`;
+
+            // 1. KPI Overview
+            document.getElementById('kpi-today').textContent = data.overview.today || 0;
+            document.getElementById('kpi-week').textContent = data.overview.week || 0;
+
+            document.getElementById('kpi-main').innerHTML = `<div>${data.overview.custom || 0}</div>`;
+            if (data.trend_pct && data.trend_pct.custom !== undefined) {
+                const pct = data.trend_pct.custom;
+                const pctColor = pct > 0 ? 'text-green-400 bg-green-900/30' : (pct < 0 ? 'text-red-400 bg-red-900/30' : 'text-gray-400 bg-gray-800');
+                const pctIcon = pct > 0 ? '<i class="bi bi-arrow-up-right"></i>' : (pct < 0 ? '<i class="bi bi-arrow-down-right"></i>' : '<i class="bi bi-dash"></i>');
+                document.getElementById('trend-main') ? document.getElementById('trend-main').outerHTML = `<span id="trend-main" class="text-sm font-bold px-2 py-0.5 rounded-full ${pctColor} mb-1">${pctIcon} ${pct > 0 ? '+' : ''}${pct}%</span>` : document.getElementById('kpi-main').insertAdjacentHTML('beforeend', `<span id="trend-main" class="text-sm font-bold px-2 py-0.5 rounded-full ${pctColor} mb-1">${pctIcon} ${pct > 0 ? '+' : ''}${pct}%</span>`);
+            } else {
+                if (document.getElementById('trend-main')) document.getElementById('trend-main').remove();
+            }
+
+            document.getElementById('kpi-missed').textContent = data.missed_opportunities || 0;
+
+            // 2. Classifica Prodotti
+            const tableBody = document.getElementById('products-table-body');
+            tableBody.innerHTML = '';
+            if (data.top_products.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-gray-500">Nessun dato disponibile negli ultimi 30 giorni.</td></tr>`;
+            } else {
+                let maxClicks = parseInt(data.top_products[0].total); // Per la barra progress
+                data.top_products.forEach((prod, idx) => {
+                    const isTop3 = idx < 3;
+                    const posColor = idx === 0 ? 'bg-yellow-500 text-yellow-900' : (idx === 1 ? 'bg-gray-300 text-gray-800' : (idx === 2 ? 'bg-amber-700 text-amber-100' : 'bg-gray-800 text-gray-400'));
+
+                    const pct = Math.max(5, (parseInt(prod.total) / maxClicks) * 100);
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-[#1a1a1a] transition-colors";
+                    tr.innerHTML = `
+                        <td class="px-6 py-3 whitespace-nowrap">
+                            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${posColor}">${idx + 1}</span>
+                        </td>
+                        <td class="px-6 py-3 font-medium text-white">
+                            ${prod.nome}
+                        </td>
+                        <td class="px-6 py-3 text-right font-bold text-brand">
+                            ${prod.total}
+                        </td>
+                        <td class="px-6 py-3">
+                            <div class="w-full max-w-[100px] bg-gray-800 rounded-full h-1.5 ml-auto">
+                                <div class="bg-brand h-1.5 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            }
+
+            // 3. Top Categorie
+            const catContainer = document.getElementById('categories-list');
+            catContainer.innerHTML = '';
+            if (data.top_categories.length === 0) {
+                catContainer.innerHTML = `<div class="text-sm text-gray-500 text-center py-4">Nessun dato.</div>`;
+            } else {
+                let maxCatClicks = parseInt(data.top_categories[0].total);
+                data.top_categories.forEach((cat) => {
+                    const pct = Math.max(5, (parseInt(cat.total) / maxCatClicks) * 100);
+                    catContainer.innerHTML += `
+                        <div class="mb-3">
+                            <div class="flex justify-between items-end mb-1">
+                                <span class="text-sm font-semibold text-gray-200 capitalize">${cat.nome}</span>
+                                <span class="text-xs font-bold text-brand">${cat.total} clk</span>
+                            </div>
+                            <div class="w-full bg-gray-800 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-brand-dark to-brand h-2 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                     `;
+                });
+            }
+
+            // 4. Top Drink Pairings Convertiti
+            const pairingsBody = document.getElementById('pairings-table-body');
+            pairingsBody.innerHTML = '';
+            if (!data.top_pairings || data.top_pairings.length === 0) {
+                pairingsBody.innerHTML = `<tr><td colspan="3" class="px-6 py-8 text-center text-gray-500">Nessuna conversione registrata.</td></tr>`;
+            } else {
+                data.top_pairings.forEach((pair, idx) => {
+                    const posColor = idx === 0 ? 'bg-yellow-500 text-yellow-900' : (idx === 1 ? 'bg-gray-300 text-gray-800' : (idx === 2 ? 'bg-amber-700 text-amber-100' : 'bg-gray-800 text-gray-400'));
+                    pairingsBody.innerHTML += `
+                        <tr class="hover:bg-[#1a1a1a] transition-colors">
+                            <td class="px-4 py-3 whitespace-nowrap"><span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] ${posColor}">${idx + 1}</span></td>
+                            <td class="px-4 py-3 font-medium text-white">${pair.nome}</td>
+                            <td class="px-4 py-3 text-right font-bold text-brand">${pair.total}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // 5. Clicks su Azioni Esterne (Review, Mail, ecc.)
+            const actionsBody = document.getElementById('actions-table-body');
+            actionsBody.innerHTML = '';
+            if (!data.action_clicks || data.action_clicks.length === 0) {
+                actionsBody.innerHTML = `<tr><td colspan="3" class="px-6 py-8 text-center text-gray-500">Nessun click registrato in questo periodo.</td></tr>`;
+            } else {
+                data.action_clicks.forEach((act, idx) => {
+                    const posColor = idx === 0 ? 'bg-yellow-500 text-yellow-900' : (idx === 1 ? 'bg-gray-300 text-gray-800' : (idx === 2 ? 'bg-amber-700 text-amber-100' : 'bg-gray-800 text-gray-400'));
+
+                    // Formattiamo il nome dell'azione per renderlo più leggibile, 
+                    // ad esempio "event_review_google" -> "Review Google"
+                    let displayName = act.action_name.replace('event_', '').replace(/_/g, ' ');
+                    displayName = displayName.replace(/\b\w/g, l => l.toUpperCase()); // Capitalize first letters
+
+                    actionsBody.innerHTML += `
+                        <tr class="hover:bg-[#1a1a1a] transition-colors gap-2">
+                            <td class="px-4 py-3 whitespace-nowrap"><span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] ${posColor}">${idx + 1}</span></td>
+                            <td class="px-4 py-3 font-medium text-white truncate max-w-[120px]" title="${displayName}">${displayName}</td>
+                            <td class="px-4 py-3 text-right font-bold text-brand">${act.total}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // 6. Render Chart.js
+            renderChart(data.daily_trend);
+            renderDeviceChart(data.devices || { desktop: 0, mobile: 0, tablet: 0 });
+            renderHourlyChart(data.hourly_trend || []);
+        }
+
+        function renderChart(trendData) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+
+            // Se non ci sono dati, metti una label fittizia
+            if (trendData.length === 0) {
+                trendData = [{ date: 'Nessun Dato', clicks: 0 }];
+            }
+
+            const labels = trendData.map(d => d.date);
+            const values = trendData.map(d => parseInt(d.clicks));
+
+            // Distruggi il grafico precedente se esiste (utile per il refresh)
+            if (trendChartInstance) {
+                trendChartInstance.destroy();
+            }
+
+            trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Interazioni (Click',
+                        data: values,
+                        borderColor: '#b38b45',     // Brand color
+                        backgroundColor: 'rgba(179, 139, 69, 0.1)', // Sfumatura sotto la linea
+                        borderWidth: 3,
+                        pointBackgroundColor: '#161616',
+                        pointBorderColor: '#b38b45',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        fill: true,
+                        tension: 0.4 // Curva la linea per renderla morbida
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            titleFont: { family: 'Inter', size: 13 },
+                            bodyFont: { family: 'Inter', size: 14, weight: 'bold' },
+                            padding: 10,
+                            displayColors: false,
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#2a2a2a', // Linee griglia scure
+                                drawBorder: false,
+                            },
+                            ticks: {
+                                color: '#888',
+                                font: { family: 'Inter', size: 11 },
+                                precision: 0 // Numeri interi
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: '#888',
+                                font: { family: 'Inter', size: 11 }
+                            }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index',
+                    },
+                }
+            });
+        }
+
+        function renderDeviceChart(devices) {
+            const ctx = document.getElementById('deviceChart').getContext('2d');
+            if (deviceChartInstance) deviceChartInstance.destroy();
+
+            deviceChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Desktop', 'Mobile', 'Tablet'],
+                    datasets: [{
+                        data: [devices.desktop || 0, devices.mobile || 0, devices.tablet || 0],
+                        backgroundColor: ['#2563eb', '#b38b45', '#10b981'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#888', font: { family: 'Inter', size: 11 } } },
+                        tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', titleFont: { family: 'Inter', size: 12 }, bodyFont: { family: 'Inter', size: 13, weight: 'bold' }, padding: 10 }
+                    },
+                    cutout: '75%'
+                }
+            });
+        }
+
+        function renderHourlyChart(hourlyTrend) {
+            const ctx = document.getElementById('hourlyChart').getContext('2d');
+            if (hourlyChartInstance) hourlyChartInstance.destroy();
+
+            const labels = [];
+            const data = [];
+            for (let i = 0; i < 24; i++) {
+                labels.push(`${i}:00`);
+                data.push(hourlyTrend[i] || 0);
+            }
+
+            hourlyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Interazioni (Click)',
+                        data: data,
+                        backgroundColor: '#b38b45',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', titleFont: { family: 'Inter', size: 12 }, bodyFont: { family: 'Inter', size: 13, weight: 'bold' } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#2a2a2a', drawBorder: false }, ticks: { color: '#888', font: { family: 'Inter', size: 10 }, precision: 0 } },
+                        x: { grid: { display: false }, ticks: { color: '#888', font: { family: 'Inter', size: 10 }, maxRotation: 45, minRotation: 45 } }
+                    }
+                }
+            });
+        }
+
+        function exportCSV() {
+            if (!currentStatsData || !currentStatsData.top_products) {
+                showError("Non ci sono dati da esportare.");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Nome Prodotto,Click (Interesse)\n";
+
+            currentStatsData.top_products.forEach(prod => {
+                let name = prod.nome.replace(/"/g, '""');
+                csvContent += `"${name}","${prod.total}"\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `report_statistiche_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+
+</html>

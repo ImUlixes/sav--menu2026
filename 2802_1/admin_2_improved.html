@@ -1,0 +1,2822 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Savì - Admin Menu</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Jost:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- LIBRERIE ICONE AGGIORNATE E ARRICCHITE -->
+    <!-- Bootstrap Icons (Ultima versione 1.11.3) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- FontAwesome 6 Free -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Phosphor Icons (Molto moderne, ottime per Web App) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        logo: ['Jost', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            light: '#e8d2a6',
+                            DEFAULT: '#b38b45',
+                            dark: '#8f6e36',
+                        },
+                        surface: '#ffffff',
+                        background: '#f3f4f6',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- SortableJS & Quill -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+    <!-- Cropper.js for Client-Side Image Cropping -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+
+    <style>
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .ql-toolbar.ql-snow {
+            border-radius: 0.5rem 0.5rem 0 0;
+            border-color: #e5e7eb;
+            background: #f9fafb;
+        }
+
+        .ql-container.ql-snow {
+            border-radius: 0 0 0.5rem 0.5rem;
+            border-color: #e5e7eb;
+            min-height: 120px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .touch-action-none {
+            touch-action: none;
+        }
+
+        /* Stile nativo per i color picker molto più pulito e affidabile */
+        input[type="color"] {
+            -webkit-appearance: none;
+            appearance: none;
+            border: none;
+            width: 100%;
+            height: 100%;
+            background-color: transparent;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 50%;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Drag & Drop Feedback Classes */
+        .sortable-ghost {
+            opacity: 0.4;
+            background-color: #f3f4f6;
+            border: 2px dashed #b38b45;
+        }
+
+        .sortable-drag {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            transform: scale(1.02);
+            cursor: grabbing !important;
+        }
+    </style>
+</head>
+
+<body class="bg-background text-gray-800 font-sans antialiased pb-24">
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container"
+        class="fixed top-4 left-1/2 -translate-x-1/2 z-[200] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm">
+    </div>
+
+    <!-- LIGHTBOX IMMAGINI -->
+    <div id="lightbox"
+        class="fixed inset-0 z-[250] bg-black/90 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300 backdrop-blur-sm"
+        onclick="closeLightbox()">
+        <img id="lightbox-img" src=""
+            class="max-w-full max-h-full rounded-xl shadow-2xl transform scale-95 transition-transform duration-300"
+            onclick="event.stopPropagation()">
+        <button type="button"
+            class="absolute top-4 right-4 text-white bg-white/20 hover:bg-white/30 p-3 rounded-full backdrop-blur-sm transition-colors"
+            onclick="closeLightbox()">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <!-- MODALE DI CONFERMA CUSTOM -->
+    <div id="confirm-modal"
+        class="fixed inset-0 z-[150] bg-black/60 hidden flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm transition-opacity opacity-0">
+        <div class="bg-white w-full sm:w-96 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden transform transition-transform translate-y-full sm:translate-y-0"
+            id="confirm-modal-content">
+            <div class="p-6">
+                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto sm:mx-0">
+                    <i class="bi bi-exclamation-triangle-fill text-red-500 text-xl" id="confirm-icon"></i>
+                </div>
+                <h3 id="confirm-title" class="font-bold text-gray-900 text-xl mb-2 text-center sm:text-left">Conferma
+                </h3>
+                <p id="confirm-message" class="text-gray-500 text-sm text-center sm:text-left mb-6">Sei sicuro di voler
+                    procedere?</p>
+
+                <div class="flex gap-3">
+                    <button onclick="closeConfirmModal()"
+                        class="flex-1 py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl transition-colors">Annulla</button>
+                    <button id="confirm-execute-btn"
+                        class="flex-1 py-3 px-4 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl transition-colors">Conferma</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE PICKER ICONE -->
+    <div id="icon-picker-modal"
+        class="fixed inset-0 z-[160] bg-black/60 hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity opacity-0">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden transform transition-transform translate-y-full sm:translate-y-0 flex flex-col max-h-[85vh]"
+            id="icon-picker-content">
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-white shrink-0">
+                <h3 class="font-bold text-gray-900 text-lg flex items-center gap-2"><i
+                        class="bi bi-stars text-brand"></i> Scegli un'icona</h3>
+                <div class="flex items-center gap-3">
+                    <label
+                        class="cursor-pointer bg-brand/10 hover:bg-brand/20 text-brand font-bold py-1.5 px-3 rounded-lg flex items-center gap-1.5 transition-colors text-xs">
+                        <i class="bi bi-upload"></i> Carica Immagine Custom
+                        <input type="file" id="custom-badge-icon-file" class="hidden"
+                            accept=".png,.jpg,.jpeg,.webp,.svg" onchange="uploadBadgeIcon(this)">
+                    </label>
+                    <button onclick="closeIconPicker()"
+                        class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors">
+                        <i class="bi bi-x-lg text-sm"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-4 overflow-y-auto bg-gray-50 flex-1 hide-scrollbar">
+                <div id="icon-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
+                    <!-- Loaded via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OVERLAY LOGIN -->
+    <div id="login-overlay" class="fixed inset-0 bg-white z-[100] flex flex-col items-center justify-center p-6">
+        <div class="text-center mb-8">
+            <span class="font-logo font-bold text-5xl tracking-widest text-gray-900 block mb-2">SAVÌ</span>
+            <h2 class="text-brand font-semibold tracking-widest text-sm uppercase">Amministrazione</h2>
+        </div>
+        <div class="w-full max-w-sm">
+            <input type="password" id="login-pass"
+                class="w-full px-4 py-4 rounded-xl border border-gray-300 text-center text-lg mb-4 focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
+                placeholder="Inserisci Password">
+            <button onclick="doLogin()"
+                class="w-full bg-gray-900 text-white font-bold py-4 rounded-xl hover:bg-black active:scale-[0.98] transition-all text-lg tracking-wide">
+                ACCEDI
+            </button>
+            <p id="login-msg" class="text-red-500 text-center mt-4 text-sm font-medium hidden"></p>
+        </div>
+    </div>
+
+    <!-- MODALE ANTEPRIMA -->
+    <div id="previewModal"
+        class="fixed inset-0 z-[110] bg-black/60 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center p-4 border-b border-gray-100">
+                <h3 class="font-bold text-gray-900">Anteprima App</h3>
+                <button onclick="closeModal('previewModal')"
+                    class="p-2 text-gray-400 hover:text-gray-900 bg-gray-100 rounded-full">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div id="preview-modal-body" class="p-6 bg-gray-50 overflow-y-auto flex justify-center"></div>
+        </div>
+    </div>
+
+    <!-- HEADER FISSO -->
+    <header
+        class="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <span class="font-logo font-bold text-2xl tracking-widest text-gray-900">SAVÌ</span>
+            <span class="h-6 w-px bg-gray-300"></span>
+            <span class="text-sm font-medium text-gray-500">Gestione</span>
+        </div>
+        <button onclick="doLogout()"
+            class="text-sm font-semibold text-gray-600 bg-gray-100 px-4 py-2 rounded-lg hover:bg-gray-200 active:scale-95 transition">Esci</button>
+    </header>
+
+    <!-- DASHBOARD CONTAINER -->
+    <div id="dashboard" class="hidden max-w-5xl mx-auto w-full">
+
+        <!-- NAVIGAZIONE PRINCIPALE -->
+        <div class="sticky top-[60px] z-30 bg-background/95 backdrop-blur py-3 px-4">
+            <div class="flex p-1 bg-white border border-gray-200 rounded-xl shadow-sm overflow-x-auto hide-scrollbar">
+                <button onclick="switchMainTab('products')" id="nav-products"
+                    class="main-tab shrink-0 px-4 py-2 text-sm font-semibold rounded-lg bg-gray-900 text-white shadow-md transition-all">Prodotti</button>
+                <button onclick="switchMainTab('categories')" id="nav-categories"
+                    class="main-tab shrink-0 px-4 py-2 text-sm font-semibold rounded-lg bg-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-all">Categorie</button>
+                <button onclick="switchMainTab('stats')" id="nav-stats"
+                    class="main-tab shrink-0 px-4 py-2 text-sm font-semibold rounded-lg bg-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-all">Statistiche</button>
+                <button onclick="switchMainTab('hero')" id="nav-hero"
+                    class="main-tab shrink-0 px-4 py-2 text-sm font-semibold rounded-lg bg-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-all"><i
+                        class="bi bi-image mr-1"></i> Hero</button>
+                <button onclick="switchMainTab('badges')" id="nav-badges"
+                    class="main-tab shrink-0 px-4 py-2 text-sm font-semibold rounded-lg bg-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-all"><i
+                        class="bi bi-tag-fill text-[#b38b45] mr-1"></i> Badges</button>
+            </div>
+        </div>
+
+        <div class="p-4">
+
+            <!-- 📦 PANNELLO PRODOTTI -->
+            <div id="panel-products" class="main-panel block">
+
+                <!-- RICERCA E FILTRI -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 mb-6">
+                    <div class="relative mb-3">
+                        <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="product-search"
+                            class="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand font-medium"
+                            placeholder="Cerca prodotto..." onkeyup="debouncedSearch()">
+                        <button onclick="document.getElementById('product-search').value=''; runSearch();"
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-900"><i
+                                class="bi bi-x-circle-fill"></i></button>
+                    </div>
+
+                    <!-- Chips Filtro -->
+                    <div class="flex gap-2 overflow-x-auto hide-scrollbar">
+                        <button id="filter-all" onclick="setFilter('all')"
+                            class="shrink-0 px-4 py-1.5 rounded-full text-sm font-bold bg-gray-900 text-white border-transparent shadow-md transition-colors">Tutti</button>
+                        <button id="filter-available" onclick="setFilter('available')"
+                            class="shrink-0 px-4 py-1.5 rounded-full text-sm font-bold bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 transition-colors">Solo
+                            Disponibili</button>
+                        <button id="filter-soldout" onclick="setFilter('soldout')"
+                            class="shrink-0 px-4 py-1.5 rounded-full text-sm font-bold bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 transition-colors">Solo
+                            Esauriti</button>
+                        <button id="filter-hidden" onclick="setFilter('hidden')"
+                            class="shrink-0 px-4 py-1.5 rounded-full text-sm font-bold bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 transition-colors">Solo
+                            Nascosti</button>
+                    </div>
+                </div>
+
+                <!-- SEZIONI ELENCO PRODOTTI -->
+                <div class="flex gap-2 overflow-x-auto hide-scrollbar mb-4 pb-1">
+                    <button onclick="switchListTab('specials')" id="ltab-specials"
+                        class="list-tab shrink-0 px-5 py-2 rounded-full font-bold text-sm bg-gray-900 text-white border-transparent shadow-md transition-colors">
+                        Specials <span id="count-specials" class="ml-1 opacity-70">0</span>
+                    </button>
+                    <button onclick="switchListTab('food')" id="ltab-food"
+                        class="list-tab shrink-0 px-5 py-2 rounded-full font-bold text-sm bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 transition-colors">
+                        Food <span id="count-food" class="ml-1 opacity-70">0</span>
+                    </button>
+                    <button onclick="switchListTab('drinks')" id="ltab-drinks"
+                        class="list-tab shrink-0 px-5 py-2 rounded-full font-bold text-sm bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 transition-colors">
+                        Drinks <span id="count-drinks" class="ml-1 opacity-70">0</span>
+                    </button>
+                </div>
+
+                <!-- EMPTY STATE RICERCA -->
+                <div id="search-empty-state"
+                    class="hidden text-center py-10 bg-white rounded-2xl border border-dashed border-gray-300 mb-4">
+                    <i class="bi bi-search text-4xl text-gray-300 mb-2 block"></i>
+                    <p class="text-gray-500 font-medium">Nessun prodotto trovato.</p>
+                </div>
+
+                <!-- ELENCO EFFETTIVO -->
+                <div id="list-specials" class="list-panel block space-y-4"></div>
+                <div id="list-food" class="list-panel hidden space-y-4"></div>
+                <div id="list-drinks" class="list-panel hidden space-y-4"></div>
+
+            </div>
+
+            <!-- ⚙️ PANNELLO CATEGORIE -->
+            <div id="panel-categories" class="main-panel hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-brand uppercase border-b border-gray-100 pb-2 mb-3">🍔 Food</h3>
+                        <div id="cat-list-food" class="space-y-2 mb-4"></div>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-cat-food"
+                                class="flex-1 p-2 border border-gray-200 rounded-lg text-sm" placeholder="Nuova...">
+                            <button onclick="addCategory('food')"
+                                class="bg-brand text-white px-4 rounded-lg font-bold hover:bg-brand-dark transition-colors">+</button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-brand uppercase border-b border-gray-100 pb-2 mb-3">🍹 Drinks</h3>
+                        <div id="cat-list-drinks" class="space-y-2 mb-4"></div>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-cat-drinks"
+                                class="flex-1 p-2 border border-gray-200 rounded-lg text-sm" placeholder="Nuova...">
+                            <button onclick="addCategory('drinks')"
+                                class="bg-brand text-white px-4 rounded-lg font-bold hover:bg-brand-dark transition-colors">+</button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-brand uppercase border-b border-gray-100 pb-2 mb-3">⭐ Specials</h3>
+                        <div id="cat-list-specials" class="space-y-2 mb-4"></div>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-cat-specials"
+                                class="flex-1 p-2 border border-gray-200 rounded-lg text-sm" placeholder="Nuova...">
+                            <button onclick="addCategory('specials')"
+                                class="bg-brand text-white px-4 rounded-lg font-bold hover:bg-brand-dark transition-colors">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="panel-stats" class="main-panel hidden">
+                <div
+                    class="bg-gradient-to-br from-[#1c1c1c] to-[#101010] rounded-2xl p-8 shadow-2xl border border-gray-800 text-center">
+                    <div class="w-20 h-20 bg-brand/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="bi bi-graph-up-arrow text-4xl text-brand relative z-10"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-2xl mb-3">Statistiche Avanzate</h3>
+                    <p class="text-gray-400 mb-8 max-w-sm mx-auto">
+                        Scopri quali sono i prodotti più amati, le categorie di tendenza e l'andamento delle visite al
+                        menu nella nuova dashboard dedicata.
+                    </p>
+                    <a href="stats.html"
+                        class="inline-flex items-center justify-center gap-3 bg-brand hover:bg-brand-dark text-white px-8 py-4 rounded-xl font-bold transition-all shadow-lg active:scale-95 text-lg">
+                        Apri Dashboard <i class="bi bi-box-arrow-up-right text-sm"></i>
+                    </a>
+                </div>
+
+                <div class="mt-8 bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
+                    <h3 class="font-bold text-gray-900 text-lg mb-2 flex items-center gap-2">
+                        <i class="bi bi-magic text-brand"></i> Ottimizzazione Immagini (WebP)
+                    </h3>
+                    <p class="text-sm text-gray-500 mb-4">
+                        Converti in batch tutte le vecchie immagini (.jpg, .png) nel formato compresso di nuova
+                        generazione WebP per migliorare la SEO e la velocità del sito. I vecchi file verranno
+                        sostituiti.
+                    </p>
+                    <button id="btn-optimize-img" onclick="optimizeImages()"
+                        class="w-full sm:w-auto bg-gray-900 hover:bg-black text-white px-6 py-3 rounded-xl font-bold transition-all flex items-center justify-center gap-2">
+                        <i class="bi bi-file-earmark-zip"></i> <span>Ottimizza Vecchie Immagini</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 🖼️ PANNELLO HERO IMAGES -->
+            <div id="panel-hero" class="main-panel hidden">
+                <!-- Aggiunta Nuova Immagine con Drag & Drop -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 mb-6">
+                    <h3 class="font-bold text-gray-900 text-lg mb-4 flex items-center gap-2">
+                        <i class="bi bi-patch-plus text-brand"></i> Aggiungi Immagine Hero
+                    </h3>
+                    <div class="flex flex-col gap-4">
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-bold text-gray-700">Formato:</span>
+                            <select id="hero-new-tipo"
+                                class="px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand outline-none text-sm w-full sm:w-auto">
+                                <option value="desktop">🖥️ Desktop (Orizzontale 16:9)</option>
+                                <option value="mobile">📱 Mobile (Verticale 9:16)</option>
+                            </select>
+                        </div>
+
+                        <div id="hero-drop-area"
+                            class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center bg-white hover:bg-gray-50 transition cursor-pointer shadow-sm relative group"
+                            onclick="document.getElementById('heroFileInput').click()">
+                            <div
+                                class="absolute inset-0 bg-brand/5 rounded-xl opacity-0 group-[.dragover]:opacity-100 transition-opacity pointer-events-none">
+                            </div>
+                            <i
+                                class="bi bi-cloud-arrow-up text-4xl text-gray-400 group-[.dragover]:text-brand transition-colors mb-3 inline-block transform group-[.dragover]:scale-110 duration-200"></i>
+                            <p class="text-sm text-gray-500 font-medium sm:hidden">Tocca per caricare un'immagine dal
+                                dispositivo</p>
+                            <p class="text-sm text-gray-500 font-medium hidden sm:block">Trascina un'immagine o fai clic
+                                qui per caricarla</p>
+                            <p class="text-xs text-gray-400 mt-2 font-medium">L'immagine verrà caricata e convertita in
+                                alta qualità</p>
+                            <input type="file" id="heroFileInput" accept="image/*" class="hidden"
+                                onchange="uploadHeroImage()">
+                            <div id="hero-upload-spinner"
+                                class="hidden mt-3 text-sm text-brand font-bold animate-pulse">Caricamento e
+                                ottimizzazione in corso...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Colonna Desktop -->
+                    <div
+                        class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 overflow-hidden flex flex-col">
+                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                            <i class="bi bi-display"></i> Immagini Desktop
+                        </h4>
+                        <div id="hero-grid-desktop" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Popolato da JS -->
+                        </div>
+                    </div>
+
+                    <!-- Colonna Mobile -->
+                    <div
+                        class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 overflow-hidden flex flex-col">
+                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                            <i class="bi bi-phone"></i> Immagini Mobile
+                        </h4>
+                        <div id="hero-grid-mobile" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                            <!-- Popolato da JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🏷️ PANNELLO BADGES -->
+            <div id="panel-badges" class="main-panel hidden">
+                <!-- BADGE FORM -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 mb-6 relative">
+                    <button id="cancel-badge-edit" onclick="cancelBadgeEdit()"
+                        class="hidden absolute top-4 right-4 text-xs font-bold text-gray-400 hover:text-gray-900 bg-gray-100 px-3 py-1.5 rounded-lg transition-colors">
+                        Annulla Modifica
+                    </button>
+                    <h3 id="badge-form-title" class="font-bold text-gray-900 text-lg mb-4 flex items-center gap-2">
+                        <i class="bi bi-tag-fill text-[#CDA45E]"></i> Crea Nuovo Badge Custom
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <!-- Label -->
+                        <div class="col-span-1 md:col-span-2">
+                            <label for="new-badge-label"
+                                class="block text-xs font-bold text-gray-500 uppercase mb-1">Etichetta <span
+                                    class="text-red-500">*</span></label>
+                            <input type="text" id="new-badge-label" placeholder="Es. Vegano"
+                                class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand outline-none text-sm transition-shadow">
+                        </div>
+
+                        <!-- Color -->
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">C. Sfondo <span class="text-red-500">*</span></label>
+                            <label class="block relative w-11 h-11 rounded-full border-2 border-zinc-500 cursor-pointer shadow-sm overflow-hidden" title="Seleziona Colore Sfondo">
+                                <input type="color" id="new-badge-color" value="#00a65a">
+                            </label>
+                        </div>
+                        <!-- Text Color -->
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">C. Testo</label>
+                            <label class="block relative w-11 h-11 rounded-full border-2 border-zinc-500 cursor-pointer shadow-sm overflow-hidden" title="Seleziona Colore Testo">
+                                <input type="color" id="new-badge-text-color" value="#ffffff">
+                            </label>
+                        </div>
+                        <!-- Icon Color -->
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">C. Icona</label>
+                            <label class="block relative w-11 h-11 rounded-full border-2 border-zinc-500 cursor-pointer shadow-sm overflow-hidden" title="Seleziona Colore Icona">
+                                <input type="color" id="new-badge-icon-color" value="#ffffff">
+                            </label>
+                        </div>
+                        
+                        <!-- Icon -->
+                        <div class="col-span-1 md:col-span-5">
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Icona <span
+                                    class="text-red-500">*</span></label>
+                            <div class="flex gap-2 items-center">
+                                <div id="selected-icon-preview-box"
+                                    class="w-12 h-12 shrink-0 rounded-xl bg-[#00a65a] border border-gray-300 flex items-center justify-center text-xl shadow-inner transition-colors duration-200">
+                                    <span id="selected-icon-preview" style="color:#ffffff;">
+                                        <i class="bi bi-star-fill"></i>
+                                    </span>
+                                </div>
+                                <input type="hidden" id="new-badge-icon" value="bi-star-fill">
+                                <button type="button" onclick="openIconPicker()"
+                                    class="flex-1 py-3 px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-medium transition-colors text-sm text-left flex justify-between items-center shadow-sm">
+                                    Scegli Icona <i class="bi bi-grid-3x3-gap-fill text-gray-400"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-5 flex justify-end">
+                        <button id="btn-save-badge" onclick="saveBadge()"
+                            class="w-full md:w-auto bg-gray-900 hover:bg-black text-white px-6 py-2.5 rounded-xl font-bold transition-all flex items-center justify-center gap-2">
+                            <i class="bi bi-plus-circle"></i> Crea Badge
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BADGE LIST -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                    <h3 class="font-bold text-gray-900 text-lg mb-4 flex items-center gap-2">
+                        <i class="bi bi-collection-fill text-gray-400"></i> Gestisci Badges Esistenti
+                    </h3>
+                    <div id="badges-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <!-- Badge cards dinamiche veranno caricate qui -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- FOOTER AGENZIA -->
+        <div class="py-6 text-center pb-12">
+            <p class="text-xs text-gray-400 font-medium flex items-center justify-center gap-1.5">
+                Sviluppato con <i class="bi bi-heart-fill text-red-400 text-[10px] animate-pulse"></i> da <span
+                    class="font-bold tracking-widest text-gray-500 uppercase">Kill The Buddah</span>
+            </p>
+        </div>
+
+    </div>
+
+    <!-- FLOATING ACTION BUTTON (FAB) -->
+    <button id="fab-add-product" onclick="prepareAdd()"
+        class="fixed bottom-6 right-6 w-14 h-14 bg-gray-900 text-white rounded-full shadow-xl flex items-center justify-center text-3xl hover:bg-black active:scale-90 transition-all z-40 border border-gray-800">
+        <i class="bi bi-plus"></i>
+    </button>
+
+    <!-- FORM DRAWER (BOTTOM SHEET) -->
+    <div id="form-drawer" class="fixed inset-0 z-[100] flex flex-col justify-end pointer-events-none">
+        <!-- Backdrop Scuro -->
+        <div id="form-drawer-backdrop" class="absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300"
+            onclick="attemptCloseFormDrawer()"></div>
+
+        <!-- Contenitore Form -->
+        <div id="form-drawer-content"
+            class="relative bg-white w-full h-[92vh] max-h-[800px] rounded-t-3xl shadow-2xl flex flex-col transform translate-y-full transition-transform duration-300 pointer-events-auto">
+
+            <!-- Handle iOS style -->
+            <div class="w-full flex justify-center pt-3 pb-1 shrink-0 bg-white rounded-t-3xl">
+                <div class="w-12 h-1.5 bg-gray-300 rounded-full"></div>
+            </div>
+
+            <!-- Header Modale -->
+            <div class="flex justify-between items-center px-5 pb-3 border-b border-gray-100 shrink-0 bg-white">
+                <h2 id="form-title" class="font-bold text-gray-900 text-xl tracking-tight">Aggiungi Prodotto</h2>
+                <div class="flex gap-2">
+                    <button type="button" onclick="showPreview()"
+                        class="w-8 h-8 flex items-center justify-center text-brand hover:bg-brand/10 rounded-full transition-colors"><i
+                            class="bi bi-eye"></i></button>
+                    <button type="button" onclick="attemptCloseFormDrawer()"
+                        class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors"><i
+                            class="bi bi-x-lg"></i></button>
+                </div>
+            </div>
+
+            <!-- Tabs Navigazione -->
+            <div
+                class="flex gap-2 overflow-x-auto hide-scrollbar px-4 pt-3 pb-2 border-b border-gray-100 shrink-0 bg-white">
+                <button type="button" onclick="switchFormTab('base')" id="ftab-base"
+                    class="form-tab whitespace-nowrap px-4 py-2 text-sm font-bold border-b-2 border-brand text-brand transition-colors">1.
+                    Base</button>
+                <button type="button" onclick="switchFormTab('details')" id="ftab-details"
+                    class="form-tab whitespace-nowrap px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-gray-600 transition-colors">2.
+                    Dettagli</button>
+                <button type="button" onclick="switchFormTab('translations')" id="ftab-translations"
+                    class="form-tab whitespace-nowrap px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-gray-600 transition-colors">3.
+                    Traduzioni <i class="bi bi-stars text-brand"></i></button>
+                <button type="button" onclick="switchFormTab('media')" id="ftab-media"
+                    class="form-tab whitespace-nowrap px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-gray-600 transition-colors">4.
+                    Media</button>
+            </div>
+
+            <!-- Corpo Form Scorrevole -->
+            <div class="flex-1 overflow-y-auto p-4 bg-gray-50 hide-scrollbar relative">
+                <form id="productForm" class="space-y-4 pb-4">
+                    <input type="hidden" id="prod_id">
+
+                    <!-- STEP 1: BASE -->
+                    <div id="fpanel-base" class="form-panel block space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Sezione <span
+                                        class="text-red-500">*</span></label>
+                                <select id="sezione"
+                                    class="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand outline-none shadow-sm track-change"
+                                    onchange="updateUI()" required>
+                                    <option value="">- Seleziona -</option>
+                                    <option value="specials">Specials</option>
+                                    <option value="food">Cibo</option>
+                                    <option value="drinks">Bevande</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Categoria <span
+                                        class="text-red-500">*</span></label>
+                                <div class="flex gap-1">
+                                    <select id="categoria"
+                                        class="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand outline-none shadow-sm track-change"
+                                        onchange="updateColorPalette()" required>
+                                        <option value="">-</option>
+                                    </select>
+                                    <button type="button" onclick="quickAddCategory()"
+                                        class="bg-white border border-gray-200 px-3 rounded-xl font-bold text-xl hover:bg-gray-50 shadow-sm">+</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Nome Prodotto <span
+                                    class="text-red-500">*</span></label>
+                            <input type="text" id="nome"
+                                class="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand outline-none text-lg font-semibold shadow-sm track-change"
+                                required>
+                        </div>
+                        <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-bold text-gray-500 uppercase">Prezzi (€) <span
+                                        class="text-red-500">*</span></label>
+                                <button type="button" onclick="addPriceRow()"
+                                    class="text-xs bg-gray-50 border border-gray-300 px-2 py-1 rounded shadow-sm font-bold hover:bg-gray-100 transition-colors">+
+                                    Variante</button>
+                            </div>
+                            <div id="price-container" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: DETTAGLI -->
+                    <div id="fpanel-details" class="form-panel hidden space-y-4">
+                        <!-- Custom Badges Selection (Visible for all types) -->
+                        <div class="bg-[#f0f9ff] p-3 rounded-xl border border-blue-200">
+                            <label class="block text-xs font-bold text-blue-800 uppercase mb-2">
+                                <i class="bi bi-tags-fill mr-1"></i> Etichette Custom (Badges)
+                            </label>
+                            <div id="form-badges-container" class="flex flex-wrap gap-2">
+                                <!-- Populated dynamically by JS -->
+                                <p class="text-xs text-gray-500 italic">Caricamento badge...</p>
+                            </div>
+                        </div>
+
+                        <div id="food-fields" class="hidden">
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Allergeni (Tap per
+                                selezionare)</label>
+                            <div id="allergen-buttons-container" class="flex flex-wrap gap-2"></div>
+                            <input type="hidden" id="allergeni" name="allergeni" class="track-change">
+
+                            <!-- Drink Pairing -->
+                            <div class="mt-4 bg-[#fdf9f1] p-3 rounded-xl border border-brand/30">
+                                <label class="block text-xs font-bold text-brand uppercase mb-1">
+                                    <i class="bi bi-cup-straw mr-1"></i> Drink Suggerito (Opzione Interattiva)
+                                </label>
+                                <div id="linked_drink_id"
+                                    class="w-full bg-white border border-brand/30 rounded-lg shadow-sm track-change overflow-y-auto"
+                                    style="max-height: 160px;">
+                                </div>
+                                <p class="text-[10px] text-gray-500 mt-2 leading-tight">Spunta uno o più drink per
+                                    aggiungerli come abbinamenti consigliati visibili sul menu pubblico.</p>
+                            </div>
+                        </div>
+
+                        <div id="drink-fields" class="hidden space-y-4">
+                            <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex-1">
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Colore
+                                            Drink</label>
+                                        <div class="flex flex-wrap gap-2 items-center">
+                                            <!-- Container Dinamico per i Colori Rapidi -->
+                                            <div id="palette-buttons-container" class="flex flex-wrap gap-2"></div>
+                                            
+                                            <!-- Color Picker Custom Sempre Presente -->
+                                            <div class="flex items-center gap-1.5 ml-1 pl-2 border-l border-gray-200">
+                                                <label class="block relative w-8 h-8 rounded-full border-2 border-dashed border-zinc-500 cursor-pointer shadow-sm overflow-hidden" title="Scegli un altro colore custom">
+                                                    <input type="color" id="indicatore_colore" value="#d63333" class="track-change">
+                                                </label>
+                                                <span class="text-[10px] text-gray-500 font-medium leading-tight hidden sm:block">Altro<br>Colore</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col gap-2">
+                                        <label class="flex items-center gap-2 text-sm font-medium"><input
+                                                type="checkbox" id="mostra_colore"
+                                                class="w-4 h-4 text-brand rounded focus:ring-brand track-change"
+                                                checked> Mostra Colore</label>
+                                        <label class="flex items-center gap-2 text-sm font-medium"><input
+                                                type="checkbox" id="mostra_modale"
+                                                class="w-4 h-4 text-brand rounded focus:ring-brand track-change"
+                                                checked> Tasto INFO</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-xs font-bold text-gray-500 uppercase mb-1">Produttore/Cantina</label>
+                                <input type="text" id="sottotitolo"
+                                    class="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand outline-none shadow-sm track-change">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Scheda (es.
+                                        13%)</label>
+                                    <input type="text" id="scheda"
+                                        class="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand outline-none shadow-sm track-change">
+                                </div>
+                                <div>
+                                    <label
+                                        class="block text-xs font-bold text-gray-500 uppercase mb-1">Abbinamenti</label>
+                                    <input type="text" id="abbinamenti"
+                                        class="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand outline-none shadow-sm track-change">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: TRADUZIONI -->
+                    <div id="fpanel-translations" class="form-panel hidden space-y-4">
+                        <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 flex flex-col gap-3 mb-4">
+                            <div>
+                                <h4 class="font-bold text-blue-900 flex items-center gap-2"><i
+                                        class="bi bi-translate text-xl"></i> Traduzione Magica API</h4>
+                                <p class="text-xs text-blue-700 mt-1">Traduci automaticamente Nome, Produttore e
+                                    Descrizione (dall'Italiano) verso le altre lingue con un clic.</p>
+                            </div>
+                            <button type="button" id="btn-auto-translate" onclick="autoTranslateAll()"
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-xl font-bold transition-colors shadow-sm flex items-center justify-center gap-2">
+                                <i class="bi bi-stars"></i> <span id="btn-auto-translate-text">Genera Traduzioni
+                                    Ora</span>
+                            </button>
+                        </div>
+
+                        <div class="flex gap-2 overflow-x-auto hide-scrollbar mb-2 border-b border-gray-200 pb-2">
+                            <button type="button" onclick="switchLangTab('en')" id="lang-tab-en"
+                                class="lang-tab px-3 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-bold transition">EN
+                                🇬🇧</button>
+                        </div>
+
+                        <!-- EN -->
+                        <div id="lang-panel-en" class="lang-panel block space-y-3">
+                            <div><label class="block text-xs font-bold text-gray-500 mb-1">Nome (EN)</label><input
+                                    type="text" id="nome_en"
+                                    class="w-full p-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-brand outline-none track-trans">
+                            </div>
+                            <div><label class="block text-xs font-bold text-gray-500 mb-1">Sottotitolo
+                                    (EN)</label><input type="text" id="sottotitolo_en"
+                                    class="w-full p-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-brand outline-none track-trans">
+                            </div>
+                            <div><label class="block text-xs font-bold text-gray-500 mb-1">Descrizione (EN) <span
+                                        class="font-normal text-[10px] lowercase">- Supporta
+                                        HTML</span></label><textarea id="descrizione_en"
+                                    class="w-full p-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-brand outline-none h-24 track-trans"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: MEDIA & EXTRA -->
+                    <div id="fpanel-media" class="form-panel hidden space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Descrizione</label>
+                            <div class="bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm">
+                                <div id="editor-container"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Immagine</label>
+                            <div id="drop-area"
+                                class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center bg-white hover:bg-gray-50 transition cursor-pointer shadow-sm relative group"
+                                onclick="if(event.target.closest('#remove-img-btn')) return; document.getElementById('fileInput').click()">
+
+                                <div
+                                    class="absolute inset-0 bg-brand/5 rounded-xl opacity-0 group-[.dragover]:opacity-100 transition-opacity pointer-events-none">
+                                </div>
+
+                                <i
+                                    class="bi bi-camera text-3xl text-gray-400 group-[.dragover]:text-brand transition-colors mb-2 inline-block transform group-[.dragover]:scale-110 duration-200"></i>
+
+                                <p class="text-sm text-gray-500 font-medium sm:hidden">Tocca per caricare foto</p>
+                                <p class="text-sm text-gray-500 font-medium hidden sm:block">Trascina o tocca per
+                                    caricare foto</p>
+
+                                <input type="file" id="fileInput" accept="image/*" class="hidden"
+                                    onchange="uploadImage()">
+                                <div id="upload-spinner" class="hidden mt-2 text-sm text-brand font-bold animate-pulse">
+                                    Caricamento...</div>
+
+                                <!-- Wrapper Anteprima Immagine -->
+                                <div id="img-preview-wrapper" class="hidden mt-4 relative w-max mx-auto">
+                                    <img id="img-preview-large" class="rounded-lg max-h-32 object-cover shadow-sm">
+                                    <button type="button" id="remove-img-btn" onclick="removeImage()"
+                                        class="absolute -top-2 -right-2 bg-red-500 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-md hover:bg-red-600 transition-colors">
+                                        <i class="bi bi-x text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="immagine" class="track-change">
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer con Bottone Azione (Sticky) -->
+            <div class="p-4 bg-white border-t border-gray-100 shrink-0 pb-safe">
+                <button type="button" id="btn-next-save"
+                    class="w-full flex justify-center items-center gap-2 bg-gray-900 text-white font-bold py-4 rounded-xl text-lg tracking-wide hover:bg-black transition-all shadow-md active:scale-95 disabled:opacity-70 disabled:pointer-events-none"
+                    onclick="handleNextOrSave()">
+                    <span>AVANTI</span> <i class="bi bi-arrow-right"></i>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- BULK ACTIONS TOOLBAR (Floating Bottom) -->
+    <div id="bulk-toolbar"
+        class="fixed bottom-0 left-0 w-full z-50 transform translate-y-full transition-transform duration-300 ease-in-out pointer-events-none">
+        <div class="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6">
+            <!-- Wrapper principale della toolbar, pointer-events-auto per permettere i clic -->
+            <div
+                class="pointer-events-auto bg-gray-900 shadow-2xl rounded-2xl p-3 sm:p-4 border border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4 w-full md:w-max md:mx-auto">
+
+                <!-- Lato SX: Testo e pulsante annulla -->
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-white font-bold text-sm shadow-inner"
+                            id="bulk-count">0</div>
+                        <span class="text-white font-semibold text-sm tracking-wide">Selezionati</span>
+                    </div>
+                    <button onclick="clearBulkSelection()"
+                        class="text-gray-400 hover:text-white transition p-2 rounded-lg hover:bg-gray-800"
+                        title="Annulla selezione">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Divisore desktop -->
+                <div class="hidden sm:block w-[1px] h-8 bg-gray-700"></div>
+
+                <!-- Lato DX: Pulsanti Azione -->
+                <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto grid grid-cols-3 sm:flex">
+
+                    <button onclick="executeBulk('toggle_soldout', 'Disponibilità aggiornata in massa')"
+                        class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 transition text-[10px] sm:text-xs font-bold tracking-wide">
+                        <i class="bi bi-cart text-lg"></i>
+                        <span class="sm:block">Esaurito</span>
+                    </button>
+
+                    <button onclick="executeBulk('toggle_visibility', 'Visibilità aggiornata in massa')"
+                        class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 transition text-[10px] sm:text-xs font-bold tracking-wide">
+                        <i class="bi bi-eye text-lg"></i>
+                        <span class="sm:block">Nascondi</span>
+                    </button>
+
+                    <button onclick="confirmBulkDelete()"
+                        class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-red-900/40 hover:bg-red-900/80 text-red-400 transition text-[10px] sm:text-xs font-bold tracking-wide border border-red-900/50">
+                        <i class="bi bi-trash3 text-lg"></i>
+                        <span class="sm:block">Elimina</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CROPPER MODAL (A Tutta Pagina) -->
+    <div id="cropper-modal"
+        class="fixed inset-0 z-[120] bg-black hidden flex-col transition-opacity duration-300 opacity-0">
+        <!-- Header -->
+        <div
+            class="flex justify-between items-center p-4 bg-black/50 text-white shrink-0 absolute top-0 left-0 w-full z-10">
+            <h3 class="font-bold text-lg">Ritaglia Foto</h3>
+            <button type="button" onclick="closeCropperModal()"
+                class="w-10 h-10 flex items-center justify-center bg-gray-800 hover:bg-gray-700 rounded-full text-white transition-colors">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <!-- Cropper Container -->
+        <div class="flex-1 w-full bg-black relative flex items-center justify-center overflow-hidden">
+            <img id="cropper-image" src="" class="max-w-full max-h-[80vh] opacity-0 transition-opacity duration-300">
+        </div>
+
+        <!-- Footer / Pulsanti -->
+        <div class="p-4 bg-black shrink-0 absolute bottom-0 left-0 w-full z-10 pb-safe">
+            <button type="button" id="btn-crop-confirm"
+                class="w-full py-4 bg-brand hover:bg-brand-dark text-white font-bold rounded-xl text-lg shadow-lg flex justify-center items-center gap-2 transition-colors">
+                <span>Conferma e Ritaglia</span>
+                <i class="bi bi-crop"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'api/api_manager.php';
+        let globalProducts = [], globalCategories = [], globalBadges = [];
+        let selectedItems = []; // Array per tenere traccia dei prodotti selezionati
+        let quill;
+        let visitedTabs = new Set();
+        let searchTimeout;
+        let currentFilter = 'all';
+        let isFormDirty = false; // Traccia se il form è stato modificato
+        let csrfToken = null; // Token di sicurezza
+
+        // PALETTE COLORI DINAMICHE
+        const COLOR_PALETTES = {
+            vini: [
+                { hex: '#722F37', label: 'Rosso' },
+                { hex: '#F8A8B8', label: 'Rosato' },
+                { hex: '#F9E8C0', label: 'Bianco/Giallo' },
+                { hex: '#F08A4B', label: 'Orange' }
+            ],
+            birre: [
+                { hex: '#FCD04B', label: 'Lager / Pilsner' },
+                { hex: '#E5A822', label: 'Weiss / Blonde' },
+                { hex: '#C96E12', label: 'IPA / Pale Ale' },
+                { hex: '#8A2B06', label: 'Red Ale / Bock' },
+                { hex: '#4A1F00', label: 'Brown Ale' },
+                { hex: '#1F0900', label: 'Stout / Porter' }
+            ],
+            default: [
+                { hex: '#D63333', label: 'Rosso' },
+                { hex: '#CDA45E', label: 'Oro' },
+                { hex: '#FFBF00', label: 'Giallo' },
+                { hex: '#6B7280', label: 'Grigio' }
+            ]
+        };
+
+        const ALLERGEN_LIST = [
+            "Glutine", "Crostacei", "Uova", "Pesce", "Arachidi", "Soia", "Latte",
+            "Frutta a guscio", "Sedano", "Senape", "Sesamo", "Solfiti", "Lupini", "Molluschi"
+        ];
+
+        // --- UTILITY PER SICUREZZA (ANTI-XSS) ---
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.toString()
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // --- WRAPPER API Fetch (Gestisce in automatico il token CSRF) ---
+        async function apiFetch(url, options = {}) {
+            if (!options.headers) Object.assign(options, { headers: {} });
+            if (csrfToken && !(options.body instanceof FormData)) {
+                // Se inviamo JSON, aggiungi content-type e CSRF
+                options.headers['X-CSRF-Token'] = csrfToken;
+                if (!options.headers['Content-Type']) options.headers['Content-Type'] = 'application/json';
+            } else if (csrfToken && options.body instanceof FormData) {
+                // Se usiamo FormData (es. Immagini), non forzare content-type ma passa token
+                options.headers['X-CSRF-Token'] = csrfToken;
+            }
+            const res = await fetch(url, options);
+            if (res.status === 403) {
+                // Token scaduto o mancante
+                const data = await res.json();
+                if (data.code === 'CSRF_ERROR' || data.code === 'AUTH_ERROR') {
+                    alert("Sessione scaduta o errore permessi. Ricarico la pagina.");
+                    location.reload();
+                    throw new Error("Session expired");
+                }
+            }
+            return res;
+        }
+
+        // --- GESTIONE LIGHTBOX ---
+        function openLightbox(imgSrc) {
+            const lightbox = document.getElementById('lightbox');
+            const img = document.getElementById('lightbox-img');
+            img.src = imgSrc;
+            lightbox.classList.remove('hidden');
+            setTimeout(() => {
+                lightbox.classList.remove('opacity-0');
+                img.classList.remove('scale-95');
+                img.classList.add('scale-100');
+            }, 10);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            const img = document.getElementById('lightbox-img');
+            lightbox.classList.add('opacity-0');
+            img.classList.remove('scale-100');
+            img.classList.add('scale-95');
+            setTimeout(() => {
+                lightbox.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        // --- INIT ---
+        window.onload = function () {
+            quill = new Quill('#editor-container', { theme: 'snow', modules: { toolbar: [['bold', 'italic'], [{ 'list': 'bullet' }]] } });
+
+            // Rileva modifiche in Quill (Editor Testo)
+            quill.on('text-change', function () { isFormDirty = true; });
+
+            initAllergenButtons();
+
+            // Setup Drag & Drop
+            const dropArea = document.getElementById('drop-area');
+            const fileInput = document.getElementById('fileInput');
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, () => dropArea.classList.add('dragover'), false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, () => dropArea.classList.remove('dragover'), false);
+            });
+
+            dropArea.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length) {
+                    fileInput.files = files;
+                    uploadImage(); // Richiama la funzione Cropper integrata
+                }
+            }
+
+            // Setup Drag & Drop Hero Images
+            const heroDropArea = document.getElementById('hero-drop-area');
+            const heroFileInput = document.getElementById('heroFileInput');
+
+            if (heroDropArea) {
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    heroDropArea.addEventListener(eventName, preventDefaults, false);
+                });
+
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    heroDropArea.addEventListener(eventName, () => heroDropArea.classList.add('dragover'), false);
+                });
+
+                ['dragleave', 'drop'].forEach(eventName => {
+                    heroDropArea.addEventListener(eventName, () => heroDropArea.classList.remove('dragover'), false);
+                });
+
+                heroDropArea.addEventListener('drop', e => {
+                    const files = e.dataTransfer.files;
+                    if (files.length) {
+                        heroFileInput.files = files;
+                        uploadHeroImage();
+                    }
+                }, false);
+            }
+
+            const colorPicker = document.getElementById('indicatore_colore');
+            colorPicker.addEventListener('input', () => { window.setColor(colorPicker.value); isFormDirty = true; });
+
+            // Rileva modifiche su tutti gli input classici
+            document.querySelectorAll('.track-change').forEach(el => {
+                el.addEventListener('input', () => isFormDirty = true);
+                el.addEventListener('change', () => isFormDirty = true);
+            });
+
+            fetch(API_URL + '?action=check_auth')
+                .then(r => r.json())
+                .then(d => { if (d.is_admin) showDashboard(); else document.getElementById('login-overlay').classList.remove('hidden'); })
+                .catch(() => { document.getElementById('login-overlay').classList.remove('hidden'); });
+        };
+
+        window.setColor = function (color) { document.getElementById('indicatore_colore').value = color; };
+
+        // --- SISTEMA TOAST E MODALI ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const bgClass = type === 'success' ? 'bg-green-600' : (type === 'error' ? 'bg-red-600' : 'bg-gray-800');
+            const icon = type === 'success' ? 'bi-check-circle-fill' : (type === 'error' ? 'bi-exclamation-octagon-fill' : 'bi-info-circle-fill');
+
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 transition-all duration-300 transform -translate-y-4 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="bi ${icon} text-lg"></i> <span class="font-medium text-sm leading-tight">${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('-translate-y-4', 'opacity-0'));
+            setTimeout(() => { toast.classList.add('-translate-y-4', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        let confirmCallback = null;
+        function openConfirmModal(title, message, btnText, callback, isDestructive = true) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerHTML = message;
+
+            const btn = document.getElementById('confirm-execute-btn');
+            btn.innerText = btnText;
+
+            // Stile pulsante ed icona in base al tipo di azione
+            const icon = document.getElementById('confirm-icon');
+            if (isDestructive) {
+                btn.className = "flex-1 py-3 px-4 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl transition-colors";
+                icon.className = "bi bi-exclamation-triangle-fill text-red-500 text-xl";
+                icon.parentElement.className = "w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto sm:mx-0";
+            } else {
+                btn.className = "flex-1 py-3 px-4 bg-gray-900 hover:bg-black text-white font-bold rounded-xl transition-colors";
+                icon.className = "bi bi-info-circle-fill text-gray-800 text-xl";
+                icon.parentElement.className = "w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center mb-4 mx-auto sm:mx-0";
+            }
+
+            confirmCallback = callback;
+
+            const modal = document.getElementById('confirm-modal');
+            const content = document.getElementById('confirm-modal-content');
+            modal.classList.remove('hidden');
+
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('translate-y-full');
+            }, 10);
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            const content = document.getElementById('confirm-modal-content');
+            modal.classList.add('opacity-0');
+            content.classList.add('translate-y-full');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        document.getElementById('confirm-execute-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        // --- UI TOGGLES CON RIMOZIONE CLASSI PULITA ---
+        function switchMainTab(tab) {
+            const activeClasses = ['bg-gray-900', 'text-white', 'shadow-md'];
+            const inactiveClasses = ['bg-transparent', 'text-gray-500', 'hover:text-gray-900', 'hover:bg-gray-100'];
+
+            document.querySelectorAll('.main-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.main-tab').forEach(b => {
+                b.classList.remove(...activeClasses);
+                b.classList.add(...inactiveClasses);
+            });
+
+            document.getElementById(`panel-${tab}`).classList.remove('hidden');
+
+            const activeBtn = document.getElementById(`nav-${tab}`);
+            activeBtn.classList.remove(...inactiveClasses);
+            activeBtn.classList.add(...activeClasses);
+
+            const fab = document.getElementById('fab-add-product');
+            if (tab === 'products') fab.classList.remove('hidden');
+            else fab.classList.add('hidden');
+
+            if (tab === 'products') window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchListTab(tab) {
+            const activeClasses = ['bg-gray-900', 'text-white', 'border-transparent', 'shadow-md'];
+            const inactiveClasses = ['bg-white', 'text-gray-600', 'border-gray-200', 'hover:bg-gray-50'];
+
+            document.querySelectorAll('.list-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.list-tab').forEach(b => {
+                b.classList.remove(...activeClasses);
+                b.classList.add(...inactiveClasses);
+            });
+
+            document.getElementById(`list-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`ltab-${tab}`);
+            activeBtn.classList.remove(...inactiveClasses);
+            activeBtn.classList.add(...activeClasses);
+        }
+
+        function setFilter(filterType) {
+            currentFilter = filterType;
+            const activeClasses = ['bg-gray-900', 'text-white', 'border-transparent', 'shadow-md'];
+            const inactiveClasses = ['bg-white', 'text-gray-600', 'border-gray-200', 'hover:bg-gray-50'];
+
+            document.querySelectorAll('[id^="filter-"]').forEach(btn => {
+                btn.classList.remove(...activeClasses);
+                btn.classList.add(...inactiveClasses);
+            });
+
+            const active = document.getElementById('filter-' + filterType);
+            active.classList.remove(...inactiveClasses);
+            active.classList.add(...activeClasses);
+            runSearch();
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // --- BOTTOM SHEET (DRAWER) ---
+        function openFormDrawer() {
+            const drawer = document.getElementById('form-drawer');
+            const backdrop = document.getElementById('form-drawer-backdrop');
+            const content = document.getElementById('form-drawer-content');
+            drawer.classList.remove('pointer-events-none');
+            setTimeout(() => { backdrop.classList.remove('opacity-0'); content.classList.remove('translate-y-full'); }, 10);
+            document.body.style.overflow = 'hidden';
+            isFormDirty = false; // Reset stato modifiche all'apertura
+        }
+
+        // Tenta di chiudere verificando prima se ci sono modifiche
+        function attemptCloseFormDrawer() {
+            if (isFormDirty) {
+                openConfirmModal(
+                    'Modifiche non salvate',
+                    'Stai chiudendo il modulo ma ci sono modifiche in corso. Se esci, andranno perse.',
+                    'Esci e Scarta',
+                    () => closeFormDrawer()
+                );
+            } else {
+                closeFormDrawer();
+            }
+        }
+
+        // Chiusura effettiva forzata (usata post-salvataggio o post-conferma)
+        function closeFormDrawer() {
+            const drawer = document.getElementById('form-drawer');
+            const backdrop = document.getElementById('form-drawer-backdrop');
+            const content = document.getElementById('form-drawer-content');
+            backdrop.classList.add('opacity-0'); content.classList.add('translate-y-full');
+            document.body.style.overflow = '';
+            setTimeout(() => drawer.classList.add('pointer-events-none'), 300);
+            isFormDirty = false;
+        }
+
+        function switchFormTab(tab) {
+            const activeClasses = ['border-brand', 'text-brand', 'font-bold'];
+            const inactiveClasses = ['border-transparent', 'text-gray-400', 'font-semibold', 'hover:text-gray-600'];
+
+            document.querySelectorAll('.form-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.form-tab').forEach(b => {
+                b.classList.remove(...activeClasses);
+                b.classList.add(...inactiveClasses);
+            });
+
+            document.getElementById(`fpanel-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`ftab-${tab}`);
+            activeBtn.classList.remove(...inactiveClasses);
+            activeBtn.classList.add(...activeClasses);
+
+            visitedTabs.add(tab);
+            updateButtonState(tab);
+            document.querySelector('#form-drawer-content .overflow-y-auto').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- AUTH ---
+        async function doLogin() {
+            const p = document.getElementById('login-pass').value;
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'login', password: p }) }); // No apiFetch wrapper qui, il token si genera qui
+            const d = await res.json();
+            if (d.success) {
+                csrfToken = d.csrf_token;
+                showDashboard();
+            }
+            else { document.getElementById('login-msg').innerText = "Password errata"; document.getElementById('login-msg').classList.remove('hidden'); }
+        }
+        async function doLogout() { await apiFetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'logout' }) }); location.reload(); }
+
+        function showDashboard() {
+            document.getElementById('login-overlay').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            loadAllData(); loadStats(); loadHeroImages();
+        }
+
+        function loadStats() {
+            // Placeholder function to prevent error if called in showDashboard
+        }
+
+        // --- ALLERGENI CON GESTIONE CLASSI PULITA ---
+        function initAllergenButtons() {
+            const activeClasses = ['bg-brand', 'text-white', 'border-brand', 'active-allergen', 'shadow-md'];
+            const inactiveClasses = ['bg-white', 'text-gray-600', 'border-gray-300', 'hover:bg-gray-50'];
+
+            const container = document.getElementById('allergen-buttons-container');
+            container.innerHTML = '';
+            ALLERGEN_LIST.forEach(all => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `border text-xs px-3 py-1.5 rounded-full transition-colors font-medium ${inactiveClasses.join(' ')}`;
+                btn.innerText = all;
+
+                btn.onclick = () => {
+                    if (btn.classList.contains('active-allergen')) {
+                        btn.classList.remove(...activeClasses);
+                        btn.classList.add(...inactiveClasses);
+                    } else {
+                        btn.classList.remove(...inactiveClasses);
+                        btn.classList.add(...activeClasses);
+                    }
+                    updateAllergenInput();
+                    isFormDirty = true; // Segna come modificato
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function updateAllergenInput() {
+            const selected = [];
+            Array.from(document.getElementById('allergen-buttons-container').children).forEach(btn => { if (btn.classList.contains('active-allergen')) selected.push(btn.innerText); });
+            document.getElementById('allergeni').value = selected.join(', ');
+        }
+
+        // --- SKELETON LOADING ---
+        function showSkeletons() {
+            const containers = { specials: document.getElementById('list-specials'), food: document.getElementById('list-food'), drinks: document.getElementById('list-drinks') };
+            const skeletonHtml = `
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 mb-3 flex gap-3 animate-pulse">
+                    <div class="w-20 h-20 bg-gray-200 rounded-xl shrink-0"></div>
+                    <div class="flex-1 space-y-2 py-1">
+                        <div class="h-4 bg-gray-200 rounded w-3/4"></div>
+                        <div class="h-3 bg-gray-200 rounded w-1/2"></div>
+                        <div class="h-3 bg-gray-200 rounded w-5/6"></div>
+                        <div class="flex gap-2 mt-2"><div class="h-6 w-16 bg-gray-200 rounded"></div></div>
+                    </div>
+                </div>
+            `;
+            for (let k in containers) {
+                if (containers[k]) containers[k].innerHTML = skeletonHtml.repeat(3); // Mostra 3 scheletri per tab
+            }
+        }
+
+        // --- DATA LOAD E LISTE ---
+        async function loadAllData() {
+            showSkeletons(); // Mostra gli scheletri durante il fetch
+
+            const resCat = await apiFetch(API_URL + '?action=get_categories&t=' + Date.now());
+            globalCategories = await resCat.json();
+            renderCategories();
+
+            const resBadges = await apiFetch(API_URL + '?action=get_badges&t=' + Date.now());
+            globalBadges = await resBadges.json();
+            renderBadgesGrid();
+
+            const resProd = await apiFetch(API_URL + '?action=read&t=' + Date.now());
+            globalProducts = await resProd.json();
+            renderProducts();
+
+            runSearch(); // Ricarica coi filtri attivi applicati
+            updateUI();
+        }
+
+        function renderProducts() {
+            const containers = { specials: document.getElementById('list-specials'), food: document.getElementById('list-food'), drinks: document.getElementById('list-drinks') };
+            for (let k in containers) containers[k].innerHTML = '';
+
+            const grouped = { specials: {}, food: {}, drinks: {} };
+            const counts = { specials: 0, food: 0, drinks: 0 };
+
+            globalProducts.forEach(i => {
+                if (!grouped[i.sezione]) grouped[i.sezione] = {};
+                if (!grouped[i.sezione][i.categoria]) grouped[i.sezione][i.categoria] = [];
+                grouped[i.sezione][i.categoria].push(i);
+                if (counts[i.sezione] !== undefined) counts[i.sezione]++;
+            });
+
+            document.getElementById('count-specials').innerText = counts.specials;
+            document.getElementById('count-food').innerText = counts.food;
+            document.getElementById('count-drinks').innerText = counts.drinks;
+
+            for (const [sez, container] of Object.entries(containers)) {
+                const relevantCats = globalCategories.filter(c => c.sezione === sez);
+                relevantCats.forEach(cat => {
+                    const slug = cat.nome.toLowerCase().replace(/\s+/g, '-');
+                    if (grouped[sez][slug] && grouped[sez][slug].length > 0) {
+                        renderCategoryBlock(container, cat.nome, grouped[sez][slug]);
+                    }
+                });
+            }
+        }
+
+        function renderCategoryBlock(container, title, items) {
+            const block = document.createElement('div');
+            block.className = 'mb-6 cat-block';
+
+            block.innerHTML = `
+                <div class="flex items-center justify-between mb-3 px-1" onclick="toggleCategoryList(this)">
+                    <h3 class="font-bold text-gray-800 uppercase tracking-wide flex items-center gap-2">
+                        <i class="bi bi-chevron-down text-gray-400 text-sm transition-transform"></i>
+                        ${escapeHTML(title)}
+                    </h3>
+                    <span class="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded-full font-bold">${items.length}</span>
+                </div>
+                <div class="space-y-3 cat-item-list"></div>
+            `;
+
+            const listContainer = block.querySelector('.cat-item-list');
+            items.forEach(item => listContainer.appendChild(createProductCard(item)));
+            container.appendChild(block);
+
+            new Sortable(listContainer, {
+                handle: '.drag-handle',
+                animation: 150,
+                delay: 100,
+                delayOnTouchOnly: true,
+                ghostClass: 'sortable-ghost', // Classi Tailwind-like per UI Feedback
+                dragClass: 'sortable-drag',
+                onEnd: function (evt) {
+                    const ids = Array.from(evt.to.children).map(card => card.getAttribute('data-id'));
+                    fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'reorder_items', ids: ids }) });
+                }
+            });
+        }
+
+        function toggleCategoryList(headerEl) {
+            const list = headerEl.nextElementSibling;
+            const icon = headerEl.querySelector('.bi-chevron-down');
+            list.classList.toggle('hidden'); icon.classList.toggle('-rotate-90');
+        }
+
+        function createProductCard(item) {
+            const card = document.createElement('div');
+            // Aggiunto padding-left extra per fare spazio alla checkbox
+            card.className = `bg-white rounded-2xl shadow-sm border ${item.visibile == 0 ? 'border-dashed border-gray-300 opacity-60' : 'border-gray-100'} p-3 pl-10 relative product-card transition-all duration-200`;
+            card.setAttribute('data-id', item.id);
+            card.setAttribute('data-soldout', item.sold_out);
+            card.setAttribute('data-visible', item.visibile);
+
+            // Sanitizzazione sicura per il rendering HTML
+            const safeNome = escapeHTML(item.nome);
+            const safeNomeJS = item.nome.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const safeSotto = escapeHTML(item.sottotitolo || '');
+            const safeAllergeni = escapeHTML(item.allergeni || '');
+
+            let pricesHtml = '';
+            if (item.prezzi) {
+                for (let [k, v] of Object.entries(item.prezzi)) {
+                    pricesHtml += `<div class="bg-gray-50 px-2 py-1 rounded-md text-sm"><span class="text-gray-500 text-xs">${k !== 'UNICO' ? escapeHTML(k) : 'Prezzo'}</span> <strong class="text-gray-900">€${escapeHTML(v.toString())}</strong></div>`;
+                }
+            }
+
+            // Gestione immagine con fallback per URL vuoti, "null" o immagini non trovate (404)
+            const imgUrl = item.immagine_url && item.immagine_url.trim() !== '' && item.immagine_url !== 'null' ? item.immagine_url : null;
+            const fallbackHtml = `<div class='w-full h-full flex flex-col items-center justify-center bg-gray-50 text-gray-300'><i class='bi bi-image text-2xl'></i></div>`;
+
+            // Variabili per l'attivazione della Lightbox
+            const imageClick = imgUrl ? `onclick="openLightbox('${imgUrl}')"` : '';
+            const imageCursor = imgUrl ? `cursor-pointer` : '';
+
+            const imageHtml = imgUrl
+                ? `<img src="${imgUrl}" class="w-full h-full object-cover transition-transform duration-300 hover:scale-110" onerror="this.outerHTML=\`${fallbackHtml}\`">`
+                : fallbackHtml.replace(/'/g, '"');
+
+            // Pulisce l'HTML della descrizione (generato da Quill) per avere solo testo puro
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = item.descrizione || '';
+            const cleanDesc = tempDiv.textContent || tempDiv.innerText || '';
+
+            // Generazione Blocchi Condizionali
+            let badgeHtml = '';
+            if (item.badges && globalBadges && globalBadges.length > 0) {
+                try {
+                    const badgeIds = (typeof item.badges === 'string') ? JSON.parse(item.badges).map(String) : item.badges.map(String);
+                    globalBadges.forEach(b => {
+                        if (badgeIds.includes(b.id.toString())) {
+                            const bIcon = getBadgeIconHtml(b.icon, 'mr-1');
+                            badgeHtml += `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold text-white uppercase tracking-wide ml-1 shadow-sm" style="background-color: ${b.color};">${bIcon}${escapeHTML(b.label)}</span>`;
+                        }
+                    });
+                } catch (e) { }
+            }
+            const descHtml = cleanDesc ? `<p class="text-xs text-gray-400 mt-1 line-clamp-2 leading-snug">${escapeHTML(cleanDesc)}</p>` : '';
+            const allergeniHtml = safeAllergeni ? `<div class="text-[10px] text-gray-400 mt-1.5 flex items-start gap-1"><i class="bi bi-info-circle opacity-70"></i><span class="leading-tight line-clamp-1">${safeAllergeni}</span></div>` : '';
+
+            // Stato spunta
+            const isChecked = selectedItems.includes(item.id) ? 'checked' : '';
+
+            card.innerHTML = `
+                <!-- BULK CHECKBOX -->
+                <div class="absolute left-3 top-4 z-10 flex items-center justify-center">
+                    <input type="checkbox" class="bulk-cb w-5 h-5 text-brand bg-gray-100 border-gray-300 rounded focus:ring-brand accent-brand cursor-pointer transition-all" value="${item.id}" onchange="toggleBulkSelection(this, ${item.id})" ${isChecked}>
+                </div>
+                
+                <div class="flex gap-3 relative">
+                    <div class="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-gray-100 border border-gray-100 relative ${imageCursor}" ${imageClick}>
+                        ${imageHtml}
+                        ${item.sold_out == 1 ? '<div class="absolute inset-0 bg-red-600/80 flex items-center justify-center text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none">Sold Out</div>' : ''}
+                    </div>
+                    <div class="flex-1 min-w-0 pr-8">
+                        <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                            <h4 class="font-bold text-gray-900 text-base leading-tight truncate max-w-full ${item.visibile == 0 ? 'line-through text-gray-500' : ''}">${safeNome}</h4>
+                            ${badgeHtml}
+                        </div>
+                        ${safeSotto ? `<p class="text-xs text-brand font-medium truncate">${safeSotto}</p>` : ''}
+                        ${descHtml}
+                        ${allergeniHtml}
+                        <div class="flex flex-wrap gap-1 mt-2">${pricesHtml}</div>
+                    </div>
+                    <div class="absolute top-0 right-0 p-1 drag-handle cursor-grab touch-action-none active:cursor-grabbing">
+                        <i class="bi bi-grip-vertical text-gray-300 text-xl"></i>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-3 border-t border-gray-100 grid grid-cols-5 gap-2">
+                    <button onclick="sendAction({action:'toggle_soldout', id:${item.id}}, 'Disponibilità di <b>${safeNomeJS}</b> aggiornata')" class="col-span-1 py-2 flex justify-center items-center rounded-lg font-bold text-sm transition-colors ${item.sold_out == 1 ? 'bg-red-100 text-red-600' : 'bg-gray-50 text-gray-500 hover:bg-gray-100'}">
+                        <i class="bi ${item.sold_out == 1 ? 'bi-cart-x-fill' : 'bi-cart-check'}"></i>
+                    </button>
+                    <button onclick="sendAction({action:'toggle_visibility', id:${item.id}}, 'Visibilità di <b>${safeNomeJS}</b> aggiornata')" class="col-span-1 py-2 flex justify-center items-center rounded-lg font-bold text-sm transition-colors ${item.visibile == 0 ? 'bg-gray-200 text-gray-600' : 'bg-green-50 text-green-600 hover:bg-green-100'}">
+                        <i class="bi ${item.visibile == 0 ? 'bi-eye-slash-fill' : 'bi-eye-fill'}"></i>
+                    </button>
+                    <button onclick="duplicateProduct(${item.id})" class="col-span-1 py-2 flex justify-center items-center rounded-lg font-bold text-sm text-blue-500 bg-blue-50 hover:bg-blue-100 transition-colors" title="Duplica">
+                        <i class="bi bi-copy"></i>
+                    </button>
+                    <button onclick="prepareEdit(${item.id})" class="col-span-1 py-2 flex justify-center items-center rounded-lg font-bold text-sm bg-brand/10 text-brand hover:bg-brand/20">
+                        <i class="bi bi-pencil-fill"></i>
+                    </button>
+                    <button onclick="openConfirmModal('Elimina Prodotto', 'Sei sicuro di voler eliminare <b>${safeNomeJS}</b>? L\\'azione è irreversibile.', 'Elimina Definitivamente', () => sendAction({action:'delete', id:${item.id}}, '<b>${safeNomeJS}</b> eliminato'), true)" class="col-span-1 py-2 flex justify-center items-center rounded-lg font-bold text-sm text-red-400 hover:bg-red-50 hover:text-red-600 transition-colors">
+                        <i class="bi bi-trash3-fill"></i>
+                    </button>
+                </div>
+            `;
+            return card;
+        }
+
+        // --- GESTIONE FORM ---
+        function updateUI() {
+            const sez = document.getElementById('sezione').value;
+            const catSelect = document.getElementById('categoria');
+
+            document.getElementById('food-fields').classList.toggle('hidden', !(sez === 'food' || sez === 'specials'));
+            document.getElementById('drink-fields').classList.toggle('hidden', sez !== 'drinks');
+
+            const currentVal = catSelect.value;
+            catSelect.innerHTML = '<option value="">-</option>';
+            if (sez && Array.isArray(globalCategories)) {
+                globalCategories.filter(c => c.sezione === sez).forEach(c => {
+                    const val = c.nome.toLowerCase().replace(/\s+/g, '-');
+                    catSelect.innerHTML += `<option value="${val}">${escapeHTML(c.nome)}</option>`;
+                });
+            }
+            if (currentVal && currentVal !== '-') catSelect.value = currentVal;
+            updateColorPalette();
+
+            // Popola il selettore del Drink Pairing
+            const drinkContainer = document.getElementById('linked_drink_id');
+            if (drinkContainer) {
+                // Conserviamo i valori attualmente spuntati per non perderli ricaricando le UI
+                const currentDrinkVals = Array.from(drinkContainer.querySelectorAll('input:checked')).map(cb => cb.value);
+                drinkContainer.innerHTML = '';
+                if (Array.isArray(globalProducts)) {
+                    globalProducts.filter(p => p.sezione === 'drinks').forEach(d => {
+                        const isChecked = currentDrinkVals.includes(d.id.toString()) ? 'checked' : '';
+                        drinkContainer.innerHTML += `
+                            <label class="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0 transition-colors">
+                                <input type="checkbox" value="${d.id}" class="w-5 h-5 text-brand bg-gray-100 border-gray-300 rounded focus:ring-brand shadow-sm" ${isChecked} onchange="isFormDirty=true">
+                                <span class="text-sm font-semibold text-gray-700">${escapeHTML(d.nome)}</span>
+                            </label>
+                        `;
+                    });
+                }
+            }
+
+            // Popola il selettore dei Badges Personalizzati
+            const badgesContainer = document.getElementById('form-badges-container');
+            if (badgesContainer) {
+                const currentBadgeVals = Array.from(badgesContainer.querySelectorAll('input:checked')).map(cb => cb.value);
+                badgesContainer.innerHTML = '';
+                if (globalBadges && globalBadges.length > 0) {
+                    globalBadges.forEach(b => {
+                        const isChecked = currentBadgeVals.includes(b.id.toString()) ? 'checked' : '';
+                        const iconClass = b.icon && b.icon.startsWith('bi-') && !b.icon.includes(' ') ? `bi ${b.icon}` : b.icon;
+                        badgesContainer.innerHTML += `
+                            <label class="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0 transition-colors">
+                                <input type="checkbox" value="${b.id}" class="w-5 h-5 text-brand bg-gray-100 border-gray-300 rounded focus:ring-brand shadow-sm" ${isChecked} onchange="isFormDirty=true">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-white px-2 py-[2px] rounded-full" style="background-color:${b.color};">
+                                    <i class="${iconClass} mr-1"></i>${escapeHTML(b.label)}
+                                </span>
+                            </label>
+                        `;
+                    });
+                } else {
+                    badgesContainer.innerHTML = '<div class="p-4 text-sm text-gray-400 text-center italic">Nessun badge configurato</div>';
+                }
+            }
+        }
+
+        function addPriceRow(label = '', val = '') {
+            const container = document.getElementById('price-container');
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 items-center price-row';
+            div.innerHTML = `
+                <input type="text" class="p-label flex-1 p-2 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-brand shadow-sm track-change" placeholder="Es. Calice" value="${escapeHTML(label)}" oninput="isFormDirty=true">
+                <div class="relative w-24">
+                    <span class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-sm">€</span>
+                    <input type="number" step="0.10" class="p-val w-full pl-6 pr-2 py-2 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-brand font-bold text-right shadow-sm track-change" placeholder="0.00" value="${escapeHTML(val.toString())}" oninput="isFormDirty=true">
+                </div>
+                <button type="button" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 font-bold flex items-center justify-center hover:bg-red-100 transition-colors" onclick="this.parentElement.remove(); isFormDirty=true;">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function handleNextOrSave() {
+            const activeTab = document.querySelector('.form-tab.text-brand').id.replace('ftab-', '');
+
+            if (activeTab === 'base') {
+                if (!document.getElementById('nome').value || !document.getElementById('sezione').value || !document.getElementById('categoria').value) {
+                    showToast('Compila tutti i campi obbligatori (*)', 'error'); return;
+                }
+                switchFormTab('details');
+            } else if (activeTab === 'details') {
+                switchFormTab('translations');
+            } else if (activeTab === 'translations') {
+                switchFormTab('media');
+            } else if (activeTab === 'media') {
+                document.getElementById('productForm').requestSubmit();
+            }
+        }
+
+        function updateButtonState(tab) {
+            const btn = document.getElementById('btn-next-save');
+            const isEdit = document.getElementById('prod_id').value !== '';
+
+            if (tab === 'media') {
+                btn.innerHTML = isEdit ? '<span>AGGIORNA PRODOTTO</span> <i class="bi bi-check-lg"></i>' : '<span>SALVA PRODOTTO</span> <i class="bi bi-check-lg"></i>';
+                btn.classList.replace('bg-gray-900', 'bg-brand'); btn.classList.replace('hover:bg-black', 'hover:bg-brand-dark');
+            } else {
+                btn.innerHTML = '<span>AVANTI</span> <i class="bi bi-arrow-right"></i>';
+                btn.classList.replace('bg-brand', 'bg-gray-900'); btn.classList.replace('hover:bg-brand-dark', 'hover:bg-black');
+            }
+        }
+
+        function prepareAdd() {
+            resetForm(); document.getElementById('form-title').innerText = "Aggiungi Prodotto"; openFormDrawer();
+        }
+
+        function updateColorPalette() {
+            const catSelect = document.getElementById('categoria');
+            if (!catSelect) return;
+            
+            const catValue = catSelect.value.toLowerCase();
+            let paletteType = 'default';
+            
+            // Logica per intercettare categorie di vini o birre
+            if (catValue.includes('vin') || catValue.includes('bollicin') || catValue.includes('champagne')) {
+                paletteType = 'vini';
+            } else if (catValue.includes('birr')) {
+                paletteType = 'birre';
+            }
+
+            const palette = COLOR_PALETTES[paletteType] || COLOR_PALETTES.default;
+            const container = document.getElementById('palette-buttons-container');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            // Genera i bottoni dinamicamente
+            palette.forEach(color => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = color.label;
+                btn.className = 'w-8 h-8 rounded-full border border-gray-300 shadow-sm transition-transform hover:scale-110 active:scale-95';
+                btn.style.backgroundColor = color.hex;
+                btn.onclick = () => { window.setColor(color.hex); };
+                container.appendChild(btn);
+            });
+        }
+
+        function populateForm(item) {
+            document.getElementById('prod_id').value = item.id;
+            document.getElementById('sezione').value = item.sezione; updateUI();
+            document.getElementById('categoria').value = item.categoria;
+            updateColorPalette();
+            document.getElementById('nome').value = item.nome;
+
+            // Simula i click per riattivare gli allergeni correttamente salvati
+            const activeClasses = ['bg-brand', 'text-white', 'border-brand', 'active-allergen', 'shadow-md'];
+            const inactiveClasses = ['bg-white', 'text-gray-600', 'border-gray-300', 'hover:bg-gray-50'];
+
+            document.querySelectorAll('#allergen-buttons-container button').forEach(b => {
+                b.classList.remove(...activeClasses);
+                b.classList.add(...inactiveClasses);
+            });
+
+            if (item.allergeni) {
+                const saved = item.allergeni.toLowerCase();
+                document.querySelectorAll('#allergen-buttons-container button').forEach(btn => {
+                    if (saved.includes(btn.innerText.toLowerCase())) btn.click();
+                });
+            }
+
+            document.getElementById('sottotitolo').value = item.sottotitolo || '';
+            document.getElementById('indicatore_colore').value = item.indicatore_colore || '#d63333';
+            document.getElementById('mostra_modale').checked = (item.mostra_modale == 1);
+            document.getElementById('mostra_colore').checked = (item.mostra_colore == 1);
+            document.getElementById('scheda').value = item.scheda_tecnica || '';
+            document.getElementById('abbinamenti').value = item.abbinamenti || '';
+
+            // Popolamento area checkbox multipli per drink abbinati
+            const drinkContainer = document.getElementById('linked_drink_id');
+            Array.from(drinkContainer.querySelectorAll('input')).forEach(cb => cb.checked = false); // reset
+            if (item.linked_drink_id) {
+                const linkedIds = item.linked_drink_id.split(',').map(id => id.trim());
+                Array.from(drinkContainer.querySelectorAll('input')).forEach(cb => {
+                    if (linkedIds.includes(cb.value)) {
+                        cb.checked = true;
+                    }
+                });
+            }
+
+            // Popolamento area Custom Badges
+            const badgesContainer = document.getElementById('form-badges-container');
+            Array.from(badgesContainer.querySelectorAll('input')).forEach(cb => cb.checked = false); // reset
+            if (item.badges) {
+                try {
+                    const badgeIds = (typeof item.badges === 'string') ? JSON.parse(item.badges).map(String) : item.badges.map(String);
+                    Array.from(badgesContainer.querySelectorAll('input')).forEach(cb => {
+                        if (badgeIds.includes(cb.value.toString())) {
+                            cb.checked = true;
+                        }
+                    });
+                } catch (e) { }
+            }
+
+            quill.root.innerHTML = item.descrizione || '';
+
+            const imgPreviewWrapper = document.getElementById('img-preview-wrapper');
+            const imgPreviewLarge = document.getElementById('img-preview-large');
+            const validImg = item.immagine_url && item.immagine_url.trim() !== '' && item.immagine_url !== 'null';
+
+            document.getElementById('immagine').value = validImg ? item.immagine_url : '';
+            if (validImg) {
+                imgPreviewLarge.src = item.immagine_url;
+                imgPreviewWrapper.classList.remove('hidden');
+            } else {
+                imgPreviewLarge.removeAttribute('src'); // Evita broken icon
+                imgPreviewWrapper.classList.add('hidden');
+            }
+
+            // Popola traduzioni
+            document.querySelectorAll('.track-trans').forEach(el => el.value = '');
+            if (item.traduzioni) {
+                let t = typeof item.traduzioni === 'string' ? JSON.parse(item.traduzioni) : item.traduzioni;
+                ['en'].forEach(lang => {
+                    if (t[lang]) {
+                        if (document.getElementById(`nome_${lang}`)) document.getElementById(`nome_${lang}`).value = t[lang].nome || '';
+                        if (document.getElementById(`sottotitolo_${lang}`)) document.getElementById(`sottotitolo_${lang}`).value = t[lang].sottotitolo || '';
+                        if (document.getElementById(`descrizione_${lang}`)) document.getElementById(`descrizione_${lang}`).value = t[lang].descrizione || '';
+                    }
+                });
+            }
+
+            const pc = document.getElementById('price-container'); pc.innerHTML = '';
+            if (item.prezzi && Object.keys(item.prezzi).length > 0) { for (let [k, v] of Object.entries(item.prezzi)) addPriceRow(k === 'UNICO' ? '' : k, v); }
+            else { addPriceRow(); }
+
+            // Dato che abbiamo simulato dei click/change per riempire, sbianchiamo il "dirty"
+            setTimeout(() => isFormDirty = false, 50);
+        }
+
+        function prepareEdit(id) {
+            const item = globalProducts.find(p => p.id == id);
+            if (!item) return;
+            resetForm(false);
+            populateForm(item);
+            document.getElementById('form-title').innerText = "Modifica Prodotto";
+            openFormDrawer();
+        }
+
+        function duplicateProduct(id) {
+            const item = globalProducts.find(p => p.id == id);
+            if (!item) return;
+            resetForm(false);
+            populateForm(item);
+
+            // Tweak per renderlo un nuovo inserimento
+            document.getElementById('prod_id').value = '';
+            document.getElementById('nome').value = item.nome + " (Copia)";
+            document.getElementById('form-title').innerText = "Duplica Prodotto";
+
+            openFormDrawer();
+            isFormDirty = true; // Essendo una copia, lo forziamo dirty
+            showToast("Prodotto clonato! Apporta modifiche e salva.", "success");
+        }
+
+        function resetForm(changeTitle = true) {
+            document.getElementById('productForm').reset(); quill.setContents([]);
+            document.getElementById('prod_id').value = '';
+            document.getElementById('price-container').innerHTML = ''; addPriceRow();
+
+            const activeClasses = ['bg-brand', 'text-white', 'border-brand', 'active-allergen', 'shadow-md'];
+            const inactiveClasses = ['bg-white', 'text-gray-600', 'border-gray-300', 'hover:bg-gray-50'];
+            document.querySelectorAll('#allergen-buttons-container button').forEach(b => {
+                b.classList.remove(...activeClasses);
+                b.classList.add(...inactiveClasses);
+            });
+
+            document.getElementById('allergeni').value = '';
+            document.getElementById('linked_drink_id').value = '';
+            Array.from(document.getElementById('form-badges-container').querySelectorAll('input')).forEach(cb => cb.checked = false);
+            document.querySelectorAll('.track-trans').forEach(el => el.value = ''); // Reset traduzioni
+            document.getElementById('img-preview-large').removeAttribute('src'); // Evita broken icon
+            document.getElementById('img-preview-wrapper').classList.add('hidden');
+            document.getElementById('immagine').value = '';
+            if (changeTitle) document.getElementById('form-title').innerText = "Aggiungi Prodotto";
+            switchFormTab('base');
+            isFormDirty = false;
+        }
+
+        document.getElementById('productForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-next-save');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner"></span> <span>SALVATAGGIO...</span>';
+            btn.disabled = true;
+
+            const prezzi = {};
+            document.querySelectorAll('.price-row').forEach(r => {
+                let l = r.querySelector('.p-label').value.trim();
+                let v = r.querySelector('.p-val').value.trim();
+                if (v) prezzi[l || 'UNICO'] = v;
+            });
+            if (Object.keys(prezzi).length === 0) {
+                switchFormTab('base'); btn.innerHTML = originalContent; btn.disabled = false;
+                showToast("Inserisci almeno un prezzo", "error"); return;
+            }
+
+            const traduzioni = {
+                en: { nome: document.getElementById('nome_en').value, sottotitolo: document.getElementById('sottotitolo_en').value, descrizione: document.getElementById('descrizione_en').value }
+            };
+
+            const payload = {
+                action: document.getElementById('prod_id').value ? 'update' : 'add',
+                id: document.getElementById('prod_id').value,
+                sezione: document.getElementById('sezione').value,
+                categoria: document.getElementById('categoria').value,
+                nome: document.getElementById('nome').value,
+                descrizione: quill.root.innerHTML,
+                immagine_url: document.getElementById('immagine').value,
+                prezzo_json: JSON.stringify(prezzi),
+                allergeni: document.getElementById('allergeni').value,
+                sottotitolo: document.getElementById('sottotitolo').value,
+                scheda_tecnica: document.getElementById('scheda').value,
+                abbinamenti: document.getElementById('abbinamenti').value,
+                indicatore_colore: document.getElementById('indicatore_colore').value,
+                mostra_modale: document.getElementById('mostra_modale').checked ? 1 : 0,
+                mostra_colore: document.getElementById('mostra_colore').checked ? 1 : 0,
+                // Estrae i valori multipli spuntati
+                linked_drink_id: Array.from(document.getElementById('linked_drink_id').querySelectorAll('input:checked')).map(cb => cb.value),
+                badges: Array.from(document.getElementById('form-badges-container').querySelectorAll('input:checked')).map(cb => cb.value),
+                traduzioni: traduzioni
+            };
+
+            const isUpdate = !!document.getElementById('prod_id').value;
+            const catSelect = document.getElementById('categoria');
+            const nomeCategoria = catSelect.options[catSelect.selectedIndex]?.text || 'Prodotto';
+            const nomeProdotto = document.getElementById('nome').value;
+
+            const successMessage = isUpdate ? `<b>${escapeHTML(nomeCategoria)}</b> "${escapeHTML(nomeProdotto)}" modificato con successo!` : `Nuovo <b>${escapeHTML(nomeCategoria)}</b> "${escapeHTML(nomeProdotto)}" salvato con successo!`;
+
+            if (await sendAction(payload, successMessage)) {
+                isFormDirty = false; // Bypass the unsaved changes warning
+
+                // Chiudi il cassetto direttamente, bypassando attemptCloseFormDrawer
+                const drawer = document.getElementById('form-drawer');
+                const content = document.getElementById('form-drawer-content');
+                const backdrop = document.getElementById('form-drawer-backdrop');
+
+                content.classList.add('translate-y-full');
+                backdrop.classList.add('opacity-0');
+
+                setTimeout(() => {
+                    drawer.classList.add('pointer-events-none');
+                    document.body.style.overflow = '';
+                    resetForm();
+                }, 300);
+            }
+            btn.innerHTML = originalContent; btn.disabled = false;
+        };
+
+        // --- CHIAMATE E FILTRI ---
+        async function sendAction(payload, successMessage = "Operazione completata") {
+            try {
+                const res = await apiFetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const r = await res.json();
+                if (r.success) { showToast(successMessage, 'success'); loadAllData(); return true; }
+                showToast(r.message, 'error'); return false;
+            } catch (e) { showToast("Errore di connessione.", 'error'); return false; }
+        }
+
+        // --- TRADUZIONI ---
+        function switchLangTab(lang) {
+            const activeClasses = ['bg-gray-900', 'text-white'];
+            const inactiveClasses = ['bg-gray-100', 'text-gray-600'];
+
+            document.querySelectorAll('.lang-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.lang-tab').forEach(b => {
+                b.classList.remove(...activeClasses);
+                b.classList.add(...inactiveClasses);
+            });
+
+            document.getElementById(`lang-panel-${lang}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`lang-tab-${lang}`);
+            activeBtn.classList.remove(...inactiveClasses);
+            activeBtn.classList.add(...activeClasses);
+        }
+
+        async function autoTranslateAll() {
+            const nomeStr = document.getElementById('nome').value.trim();
+            const sottoStr = document.getElementById('sottotitolo').value.trim();
+            const descStr = quill.root.innerText.trim() ? quill.root.innerHTML.trim() : '';
+
+            if (!nomeStr) { showToast("Inserisci prima il Nome del prodotto", "error"); return; }
+
+            const btn = document.getElementById('btn-auto-translate');
+            const btnText = document.getElementById('btn-auto-translate-text');
+            const originalHtml = btnText.innerHTML;
+            btnText.innerHTML = "Traduzione in corso...";
+            btn.disabled = true;
+            btn.classList.add('opacity-70', 'cursor-not-allowed');
+
+            const translateField = async (text) => {
+                if (!text) return null;
+                try {
+                    const res = await apiFetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'translate', text: text, targets: ['en'] }) });
+                    const data = await res.json();
+                    return data.success ? data.translations : null;
+                } catch (e) { return null; }
+            };
+
+            try {
+                const [transNome, transSotto, transDesc] = await Promise.all([
+                    translateField(nomeStr),
+                    translateField(sottoStr),
+                    translateField(descStr)
+                ]);
+
+                if (transNome) {
+                    ['en'].forEach(lang => {
+                        if (transNome[lang]) document.getElementById(`nome_${lang}`).value = transNome[lang];
+                        if (transSotto && transSotto[lang]) document.getElementById(`sottotitolo_${lang}`).value = transSotto[lang];
+                        if (transDesc && transDesc[lang]) document.getElementById(`descrizione_${lang}`).value = transDesc[lang];
+                    });
+                    showToast("Menu tradotto in Inglese con successo!", "success");
+                    isFormDirty = true;
+                } else {
+                    showToast("Errore di traduzione. API Key non valida?", "error");
+                }
+            } catch (error) {
+                console.error(error);
+                showToast("Errore di traduzione", "error");
+            } finally {
+                btnText.innerHTML = originalHtml;
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        }
+
+        async function optimizeImages() {
+            const btn = document.getElementById('btn-optimize-img');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> <span>Ottimizzazione in corso...</span>';
+            btn.disabled = true;
+            btn.classList.add('opacity-70', 'cursor-not-allowed');
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'batch_convert_webp' })
+                });
+                const r = await res.json();
+
+                if (r.success) {
+                    showToast(`Convertite ${r.converted} immagini con successo!`, 'success');
+                    if (r.converted > 0) loadAllData();
+                } else {
+                    showToast(r.message || "Errore durante l'ottimizzazione.", 'error');
+                }
+            } catch (e) {
+                showToast("Errore di connessione.", 'error');
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        }
+
+        function debouncedSearch() { clearTimeout(searchTimeout); searchTimeout = setTimeout(runSearch, 300); }
+
+        function runSearch() {
+            const query = document.getElementById('product-search').value.toLowerCase();
+            let visibleCount = 0;
+
+            document.querySelectorAll('.product-card').forEach(card => {
+                const text = card.innerText.toLowerCase();
+                let isMatch = text.includes(query);
+
+                // Filtri Extra
+                const isSoldOut = card.getAttribute('data-soldout') == '1';
+                const isVisible = card.getAttribute('data-visible') == '1';
+
+                if (currentFilter === 'soldout' && !isSoldOut) isMatch = false;
+                if (currentFilter === 'available' && (isSoldOut || !isVisible)) isMatch = false;
+                if (currentFilter === 'hidden' && isVisible) isMatch = false;
+
+                if (isMatch) {
+                    card.style.display = ''; visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            const emptyState = document.getElementById('search-empty-state');
+
+            if (query.length > 0 || currentFilter !== 'all') {
+                document.querySelectorAll('.cat-item-list').forEach(list => {
+                    const hasVisible = Array.from(list.children).some(c => c.style.display !== 'none');
+                    if (hasVisible) {
+                        list.classList.remove('hidden');
+                        list.previousElementSibling.querySelector('.bi-chevron-down').classList.add('-rotate-90');
+                        list.parentElement.style.display = '';
+                    } else {
+                        list.parentElement.style.display = 'none';
+                    }
+                });
+                if (visibleCount === 0) emptyState.classList.remove('hidden');
+                else emptyState.classList.add('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                document.querySelectorAll('.cat-block').forEach(b => b.style.display = '');
+                document.querySelectorAll('.cat-item-list').forEach(list => {
+                    list.classList.add('hidden');
+                    list.previousElementSibling.querySelector('.bi-chevron-down').classList.remove('-rotate-90');
+                });
+            }
+        }
+
+        // --- CATEGORIE (Gestione Pannello) ---
+        function renderCategories() {
+            const containers = { food: 'cat-list-food', drinks: 'cat-list-drinks', specials: 'cat-list-specials' };
+            for (let k in containers) {
+                const el = document.getElementById(containers[k]); el.innerHTML = '';
+                new Sortable(el, {
+                    handle: '.cat-drag',
+                    animation: 150,
+                    delay: 100,
+                    delayOnTouchOnly: true,
+                    ghostClass: 'sortable-ghost',
+                    dragClass: 'sortable-drag',
+                    onEnd: function (evt) { const ids = Array.from(evt.to.children).map(c => c.getAttribute('data-id')); apiFetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'cat_reorder', ids: ids }) }); }
+                });
+            }
+            globalCategories.forEach(cat => {
+                const el = document.getElementById(containers[cat.sezione]);
+                if (el) {
+                    const div = document.createElement('div'); div.className = 'flex items-center gap-2 bg-gray-50 p-2 rounded-lg border border-gray-200'; div.setAttribute('data-id', cat.id);
+                    div.innerHTML = `
+                        <i class="bi bi-list text-gray-400 cat-drag cursor-grab active:cursor-grabbing text-xl px-1"></i>
+                        <input type="text" value="${escapeHTML(cat.nome)}" class="flex-1 bg-transparent font-medium outline-none text-sm focus:border-b focus:border-brand" onchange="updateCategory(${cat.id}, this.value)">
+                        <button onclick="openConfirmModal('Elimina Categoria', 'Vuoi eliminare la categoria <b>${escapeHTML(cat.nome)}</b>?', 'Elimina', () => deleteCategory(${cat.id}), true)" class="text-red-400 p-1 hover:bg-red-50 rounded"><i class="bi bi-trash"></i></button>
+                    `;
+                    el.appendChild(div);
+                }
+            });
+        }
+        async function quickAddCategory() {
+            const sez = document.getElementById('sezione').value;
+            if (!sez) { showToast("Seleziona prima una sezione!", "error"); return; }
+            const nome = prompt("Nome nuova categoria:");
+            if (nome) { await apiFetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'cat_add', sezione: sez, nome: nome }) }); showToast(`Categoria <b>${escapeHTML(nome)}</b> aggiunta`, "success"); await loadAllData(); }
+        }
+        async function addCategory(sez) {
+            const input = document.getElementById('new-cat-' + sez);
+            if (input.value) { const nomeCat = input.value; await apiFetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'cat_add', sezione: sez, nome: nomeCat }) }); input.value = ''; showToast(`Categoria <b>${escapeHTML(nomeCat)}</b> aggiunta`, "success"); loadAllData(); }
+        }
+        async function updateCategory(id, name) { await apiFetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'cat_update', id: id, nome: name }) }); showToast(`Categoria <b>${escapeHTML(name)}</b> aggiornata`); }
+        async function deleteCategory(id) { await apiFetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'cat_delete', id: id }) }); showToast("Categoria rimossa"); loadAllData(); }
+
+        // --- GESTIONE CROPPER.JS E UPLOAD ---
+        let cropperInstance = null;
+
+        // Quando l'utente sceglie un file, apriamo la modale del Cropper invece di caricare subito
+        async function uploadImage() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            // Se non è un'immagine usciamo
+            if (!file.type.startsWith('image/')) {
+                showToast("Seleziona un'immagine valida", "error");
+                return;
+            }
+
+            // Leggiamo il file come DataURL per passarlo a Cropper
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const cropperImg = document.getElementById('cropper-image');
+                cropperImg.src = e.target.result;
+                openCropperModal();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openCropperModal() {
+            const modal = document.getElementById('cropper-modal');
+            const img = document.getElementById('cropper-image');
+
+            modal.classList.remove('hidden');
+            // Timeout per animazione CSS
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                img.classList.remove('opacity-0');
+            }, 10);
+            document.body.style.overflow = 'hidden';
+
+            // Inizializza Cropper dopo che l'immagine è visibile
+            setTimeout(() => {
+                if (cropperInstance) cropperInstance.destroy(); // Distruggi istanze vecchie
+                cropperInstance = new Cropper(img, {
+                    aspectRatio: 1, // Quadrato perfetto
+                    viewMode: 1,    // Restringe il crop all'interno della canvas
+                    dragMode: 'move',
+                    autoCropArea: 0.9,
+                    restore: false,
+                    guides: true,
+                    center: true,
+                    highlight: false,
+                    cropBoxMovable: true,
+                    cropBoxResizable: true,
+                    toggleDragModeOnDblclick: false,
+                });
+            }, 300); // Aspetta la fine della transizione
+        }
+
+        function closeCropperModal() {
+            const modal = document.getElementById('cropper-modal');
+            const img = document.getElementById('cropper-image');
+
+            modal.classList.add('opacity-0');
+            img.classList.add('opacity-0');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+                if (cropperInstance) {
+                    cropperInstance.destroy();
+                    cropperInstance = null;
+                }
+                document.getElementById('fileInput').value = ''; // Resetta l'input
+            }, 300);
+        }
+
+        // Evento di "Conferma e Ritaglia" dalla cropper-modal
+        document.getElementById('btn-crop-confirm').addEventListener('click', async function () {
+            if (!cropperInstance) return;
+
+            // Feedback caricamento sul pulsante
+            const btn = document.getElementById('btn-crop-confirm');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner"></span> <span>CARICAMENTO...</span>';
+            btn.disabled = true;
+
+            try {
+                // Estrae la porzione ritagliata limitando la dimensione (max 1000x1000 per salvare spazio)
+                const canvas = cropperInstance.getCroppedCanvas({
+                    width: 800,
+                    height: 800,
+                    imageSmoothingEnabled: true,
+                    imageSmoothingQuality: 'high',
+                });
+
+                // Converte la Canvas in Blob (JPEG compresso)
+                canvas.toBlob(async (blob) => {
+                    if (!blob) throw new Error("Errore generazione immagine");
+
+                    // Chiudiamo subito la modale di ritaglio e mostriamo lo spinner classico del form
+                    closeCropperModal();
+                    const spinner = document.getElementById('upload-spinner');
+                    spinner.classList.remove('hidden');
+
+                    const fd = new FormData();
+                    fd.append('action', 'upload');
+                    // Simuliamo che sia un file normale
+                    fd.append('file', blob, 'cropped_image.jpg');
+
+                    // Caricamento vero e proprio sulle API
+                    const res = await fetch(API_URL, { method: 'POST', body: fd });
+                    const r = await res.json();
+
+                    if (r.success) {
+                        document.getElementById('immagine').value = r.url;
+                        document.getElementById('img-preview-large').src = r.url;
+                        document.getElementById('img-preview-wrapper').classList.remove('hidden');
+                        showToast("Immagine HD ritagliata e caricata!", "success");
+                        isFormDirty = true;
+                    } else {
+                        showToast(r.message, "error");
+                    }
+                    spinner.classList.add('hidden');
+                }, 'image/jpeg', 0.85); // 85% di qualità è un ottimo compromesso
+
+            } catch (error) {
+                console.error(error);
+                showToast("Errore durante il ritaglio", "error");
+            } finally {
+                // Ripristino bottone (se rimasto appeso)
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 500);
+            }
+        });
+
+        function removeImage() {
+            document.getElementById('immagine').value = '';
+            document.getElementById('img-preview-large').removeAttribute('src'); // Evita broken icon
+            document.getElementById('img-preview-wrapper').classList.add('hidden');
+            document.getElementById('fileInput').value = ''; // Resetta il file input
+            isFormDirty = true;
+        }
+
+        // --- PREVIEW ---
+        function showPreview() {
+            const mock = { nome: document.getElementById('nome').value || 'Nome Prodotto', prezzi: { '': document.querySelector('.p-val')?.value || '0.00' }, badge_testo: document.getElementById('badge_testo').value, badge_colore: document.getElementById('badge_colore').value, immagine_url: document.getElementById('immagine').value, descrizione: quill.root.innerText.trim() ? quill.root.innerHTML : '' };
+            const badge = mock.badge_testo ? `<span class="absolute top-2 left-2 text-[10px] font-bold uppercase px-2 py-1 rounded text-white" style="background-color:${mock.badge_colore}">${mock.badge_testo}</span>` : '';
+
+            const validImg = mock.immagine_url && mock.immagine_url.trim() !== '' && mock.immagine_url !== 'null';
+            const fallbackDiv = `<div class='w-full h-32 bg-gray-200 flex items-center justify-center text-gray-400'>Nessuna Immagine</div>`;
+            const img = validImg ? `<img src="${mock.immagine_url}" class="w-full h-48 object-cover" onerror="this.outerHTML=\`${fallbackDiv}\`">` : fallbackDiv.replace(/'/g, '"');
+
+            document.getElementById('preview-modal-body').innerHTML = `<div class="bg-white rounded-xl shadow border border-gray-100 overflow-hidden w-full relative">${badge}${img}<div class="p-4"><div class="flex justify-between items-start gap-4 mb-2"><h3 class="font-bold text-lg text-brand leading-tight">${mock.nome}</h3><div class="text-right font-bold text-gray-900 shrink-0">€${mock.prezzi['']}</div></div><div class="text-sm text-gray-600 prose prose-sm">${mock.descrizione}</div></div></div>`;
+            document.getElementById('previewModal').classList.remove('hidden');
+        }
+
+        // --- GESTIONE BULK ACTIONS ---
+        function toggleBulkSelection(checkbox, id) {
+            // Aggiorna array in base al check
+            if (checkbox.checked) {
+                if (!selectedItems.includes(id)) selectedItems.push(id);
+            } else {
+                selectedItems = selectedItems.filter(itemId => itemId !== id);
+            }
+
+            // Applica uno stile "selezionato" alla card genitore
+            const card = checkbox.closest('.product-card');
+            if (card) {
+                if (checkbox.checked) {
+                    card.classList.add('ring-2', 'ring-brand', 'bg-brand/5');
+                    card.classList.remove('border-gray-100');
+                } else {
+                    card.classList.remove('ring-2', 'ring-brand', 'bg-brand/5');
+                    card.classList.add('border-gray-100');
+                }
+            }
+
+            updateBulkToolbar();
+        }
+
+        function updateBulkToolbar() {
+            const toolbar = document.getElementById('bulk-toolbar');
+            const countLabel = document.getElementById('bulk-count');
+
+            countLabel.textContent = selectedItems.length;
+
+            if (selectedItems.length > 0) {
+                // Mostra toolbar (scorre dal basso verso l'alto)
+                toolbar.classList.remove('translate-y-full');
+            } else {
+                // Nascondi toolbar
+                toolbar.classList.add('translate-y-full');
+            }
+        }
+
+        function clearBulkSelection() {
+            selectedItems = [];
+            // Toglie la spunta visiva da tutti i checkbox e rimuove le classi ring
+            document.querySelectorAll('.bulk-cb').forEach(cb => {
+                cb.checked = false;
+                const card = cb.closest('.product-card');
+                if (card) {
+                    card.classList.remove('ring-2', 'ring-brand', 'bg-brand/5');
+                    if (!card.classList.contains('border-dashed')) {
+                        card.classList.add('border-gray-100');
+                    }
+                }
+            });
+            updateBulkToolbar();
+        }
+
+        function confirmBulkDelete() {
+            openConfirmModal(
+                'Elimina ' + selectedItems.length + ' Prodotti',
+                `Sei sicuro di voler eliminare definitivamente <b>${selectedItems.length} prodotti</b>? Questa azione non può essere annullata.`,
+                'Elimina Tutto',
+                () => executeBulk('delete', `${selectedItems.length} Prodotti Eliminati`),
+                true // Is Destructive
+            );
+        }
+
+        async function executeBulk(action, successMessage) {
+            if (selectedItems.length === 0) return;
+
+            // Mostriamo uno skeleton mentre processiamo tutto
+            showSkeletons();
+
+            try {
+                // Creiamo un array di Promises per ogni chiamata API
+                const promises = selectedItems.map(id => {
+                    return fetch(API_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: action, id: id })
+                    }).then(res => res.json());
+                });
+
+                // Attendiamo che tutte le chiamate fetch siano completate (in parallelo)
+                const results = await Promise.all(promises);
+
+                showToast(successMessage, 'success');
+            } catch (error) {
+                showToast("Errore durante l'azione multipla.", 'error');
+                console.error("Bulk Error:", error);
+            } finally {
+                // Qualunque cosa accada, svuotiamo la selezione, chiudiamo la toolbar e ricarichiamo il JSON finale pulito
+                clearBulkSelection();
+                loadAllData(); // Ricarica prodotti e UI
+            }
+        }
+
+        // --- HERO IMAGES MANAGEMENT ---
+        function loadHeroImages() {
+            fetch(API_URL + '?action=get_hero_images', {
+                method: 'GET',
+                headers: { 'X-CSRF-Token': csrfToken }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    const gridDesktop = document.getElementById('hero-grid-desktop');
+                    const gridMobile = document.getElementById('hero-grid-mobile');
+                    gridDesktop.innerHTML = '';
+                    gridMobile.innerHTML = '';
+
+                    if (!Array.isArray(data)) return;
+
+                    data.forEach(img => {
+                        const isVisible = parseInt(img.visibile) === 1;
+                        const card = document.createElement('div');
+                        card.className = `relative rounded-xl overflow-hidden border ${isVisible ? 'border-gray-200 shadow-sm' : 'border-dashed border-gray-300 opacity-60'} group`;
+                        card.innerHTML = `
+                            <div class="aspect-w-16 ${img.tipo === 'mobile' ? 'aspect-h-16' : 'aspect-h-9'} bg-gray-100">
+                                <img src="${img.url}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400?text=Error'">
+                            </div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <button onclick="toggleHeroImage(${img.id})" class="flex-1 py-1.5 rounded-lg text-xs font-bold transition-colors ${isVisible ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-green-500 hover:bg-green-600 text-white'}">
+                                        <i class="bi ${isVisible ? 'bi-eye-slash-fill' : 'bi-eye-fill'}"></i> ${isVisible ? 'Nascondi' : 'Mostra'}
+                                    </button>
+                                    <button onclick="openConfirmModal('Elimina Immagine Hero', 'Sei sicuro di voler eliminare questa immagine?', 'Elimina', () => deleteHeroImage(${img.id}), true)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors">
+                                        <i class="bi bi-trash3-fill"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            ${!isVisible ? '<div class="absolute top-2 right-2 bg-gray-900/80 text-white text-[10px] uppercase font-bold px-2 py-0.5 rounded backdrop-blur-sm">Nascosta</div>' : ''}
+                        `;
+
+                        if (img.tipo === 'mobile') {
+                            gridMobile.appendChild(card);
+                        } else {
+                            gridDesktop.appendChild(card);
+                        }
+                    });
+                })
+                .catch(err => {
+                    console.error("Error loading hero images", err);
+                    showToast('Errore API Immagini Hero', 'error');
+                });
+        }
+
+        async function uploadHeroImage() {
+            const fileInput = document.getElementById('heroFileInput');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast("Seleziona un'immagine valida", "error");
+                return;
+            }
+
+            const spinner = document.getElementById('hero-upload-spinner');
+            spinner.classList.remove('hidden');
+
+            try {
+                // 1. Carica file
+                const fd = new FormData();
+                fd.append('action', 'upload');
+                fd.append('file', file);
+
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-Token': csrfToken },
+                    body: fd
+                });
+                const r = await res.json();
+
+                if (r.success) {
+                    // 2. Salva DB
+                    const url = r.url;
+                    const tipo = document.getElementById('hero-new-tipo').value;
+
+                    const saveRes = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-Token': csrfToken
+                        },
+                        body: JSON.stringify({ action: 'add_hero_image', url, tipo })
+                    });
+                    const saveR = await saveRes.json();
+
+                    if (saveR.success) {
+                        showToast("Immagine caricata e salvata!", "success");
+                        loadHeroImages();
+                    } else {
+                        showToast("Errore database: " + saveR.message, "error");
+                    }
+                } else {
+                    showToast(r.message, "error");
+                }
+            } catch (e) {
+                console.error(e);
+                showToast("Errore di caricamento", "error");
+            } finally {
+                spinner.classList.add('hidden');
+                fileInput.value = ''; // Reset input per permmettere il ri-caricamento
+            }
+        }
+
+        function toggleHeroImage(id) {
+            fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken
+                },
+                body: JSON.stringify({ action: 'toggle_hero_image', id: id })
+            }).then(r => r.json()).then(res => {
+                if (res.success) {
+                    showToast('Visibilità modificata', 'success');
+                    loadHeroImages();
+                } else {
+                    showToast('Errore', 'error');
+                }
+            });
+        }
+
+        function deleteHeroImage(id) {
+            fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken
+                },
+                body: JSON.stringify({ action: 'delete_hero_image', id: id })
+            }).then(r => r.json()).then(res => {
+                if (res.success) {
+                    showToast('Immagine eliminata', 'success');
+                    loadHeroImages();
+                } else {
+                    showToast('Errore eliminazione', 'error');
+                }
+            });
+        }
+
+        // --- ICON PICKER (BADGES) ---
+        const CURATED_ICONS = [
+            'bi-star-fill', 'bi-heart-fill', 'bi-award-fill', 'bi-fire', 'bi-snow',
+            'bi-leaf-fill', 'bi-flower1', 'bi-lightning-fill', 'bi-droplet-fill', 'bi-moon-stars-fill',
+            'bi-cloud-fill', 'bi-sun-fill', 'bi-wind', 'bi-water', 'bi-tree-fill',
+            'bi-cup-hot-fill', 'bi-cup-straw', 'bi-egg-fried', 'bi-apple', 'bi-basket2-fill',
+            'bi-cart-fill', 'bi-bag-heart-fill', 'bi-box2-heart-fill', 'bi-gift-fill', 'bi-balloon-fill',
+            'fa-solid fa-pepper-hot', 'fa-solid fa-seedling', 'fa-solid fa-wheat-awn', 'fa-solid fa-fish', 'fa-solid fa-carrot',
+            'fa-solid fa-cheese', 'fa-solid fa-egg', 'fa-solid fa-bacon', 'fa-solid fa-drumstick-bite', 'fa-solid fa-bone',
+            'fa-solid fa-cow', 'fa-solid fa-shrimp', 'fa-solid fa-pizza-slice', 'fa-solid fa-burger', 'fa-solid fa-hotdog',
+            'fa-solid fa-ice-cream', 'fa-solid fa-cookie', 'fa-solid fa-mug-hot', 'fa-solid fa-wine-glass', 'fa-solid fa-beer-mug-empty',
+            'fa-solid fa-martini-glass', 'fa-solid fa-bottle-water', 'fa-solid fa-apple-whole', 'fa-solid fa-lemon', 'fa-solid fa-leaf',
+            'fa-solid fa-bread-slice', 'fa-solid fa-utensils', 'fa-solid fa-bowl-food', 'fa-solid fa-fish-fins', 'fa-solid fa-stroopwafel',
+            'fa-solid fa-plate-wheat', 'fa-solid fa-champagne-glasses', 'fa-solid fa-mug-saucer', 'fa-solid fa-wine-bottle',
+            'ph-fill ph-plant', 'ph-fill ph-fire', 'ph-fill ph-star', 'ph-fill ph-heart', 'ph-fill ph-thumbs-up',
+            'ph-fill ph-coffee', 'ph-fill ph-beer-bottle', 'ph-fill ph-wine', 'ph-fill ph-cake', 'ph-fill ph-carrot',
+            'ph-fill ph-cooking-pot', 'ph-fill ph-hamburger', 'ph-fill ph-pizza', 'ph-fill ph-bread', 'ph-fill ph-cheese',
+            'bi-exclamation-triangle-fill', 'bi-info-circle-fill', 'bi-check-circle-fill', 'bi-shield-fill-check', 'bi-gem',
+            'bi-percent', 'bi-tag-fill', 'bi-tags-fill', 'bi-bookmark-star-fill', 'bi-bookmark-heart-fill',
+            'bi-currency-euro', 'bi-wallet-fill', 'bi-credit-card-fill', 'bi-cash-coin', 'bi-piggy-bank-fill', 'bi-stars'
+        ];
+
+        async function openIconPicker() {
+            const modal = document.getElementById('icon-picker-modal');
+            const content = document.getElementById('icon-picker-content');
+            const grid = document.getElementById('icon-grid');
+
+            if (grid.children.length === 0) {
+                // Opzione "Nessuna Icona"
+                const noIconBtn = document.createElement('button');
+                noIconBtn.type = 'button';
+                noIconBtn.className = 'aspect-square bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-[10px] font-bold text-gray-400 hover:bg-gray-200 hover:border-gray-300 transition-colors shadow-sm uppercase';
+                noIconBtn.innerHTML = `No Icon`;
+                noIconBtn.onclick = () => {
+                    document.getElementById('new-badge-icon').value = '';
+                    document.getElementById('selected-icon-preview').innerHTML = `<i class="bi bi-slash-circle text-gray-300"></i>`;
+                    closeIconPicker();
+                };
+                grid.appendChild(noIconBtn);
+
+                // Fetch uploaded icons
+                try {
+                    const res = await fetch(API_URL + '?action=get_uploaded_icons', {
+                        headers: { 'X-CSRF-Token': csrfToken }
+                    });
+                    const data = await res.json();
+                    if (data.success && data.icons && data.icons.length > 0) {
+                        data.icons.forEach(iconUrl => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'aspect-square bg-white border border-gray-200 rounded-xl flex items-center justify-center p-2 hover:bg-brand/10 hover:border-brand transition-colors shadow-sm';
+                            btn.innerHTML = `<img src="${iconUrl}" class="max-w-full max-h-full object-contain" alt="Uploaded Icon" />`;
+
+                            btn.onclick = () => {
+                                document.getElementById('new-badge-icon').value = iconUrl;
+                                document.getElementById('selected-icon-preview').innerHTML = getBadgeIconHtml(iconUrl, 'max-w-full max-h-full object-contain', document.getElementById('new-badge-icon-color').value);
+                                closeIconPicker();
+                            };
+                            grid.appendChild(btn);
+                        });
+                    }
+                } catch (e) {
+                    console.error("Errore nel caricamento delle icone personalizzate:", e);
+                }
+
+                CURATED_ICONS.forEach(iconClass => {
+                    const isBI = iconClass.startsWith('bi-');
+                    const fullClass = isBI ? `bi ${iconClass}` : iconClass;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'aspect-square bg-white border border-gray-200 rounded-xl flex items-center justify-center text-2xl text-gray-600 hover:bg-brand/10 hover:text-brand hover:border-brand transition-colors shadow-sm';
+                    btn.innerHTML = `<i class="${fullClass}"></i>`;
+
+                    btn.onclick = () => {
+                        document.getElementById('new-badge-icon').value = fullClass;
+                        document.getElementById('selected-icon-preview').innerHTML = getBadgeIconHtml(fullClass, '', document.getElementById('new-badge-icon-color').value);
+                        closeIconPicker();
+                    };
+                    grid.appendChild(btn);
+                });
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('translate-y-full');
+            }, 10);
+        }
+
+        function closeIconPicker() {
+            const modal = document.getElementById('icon-picker-modal');
+            const content = document.getElementById('icon-picker-content');
+            modal.classList.add('opacity-0');
+            content.classList.add('translate-y-full');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        async function uploadBadgeIcon(input) {
+            if (!input.files || input.files.length === 0) return;
+            const file = input.files[0];
+
+            const formData = new FormData();
+            formData.append('action', 'upload_badge_icon');
+            formData.append('badge_icon', file);
+
+            try {
+                showToast("Caricamento...", "success");
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-Token': csrfToken },
+                    body: formData // No Content-Type header needed for FormData
+                });
+                const data = await res.json();
+
+                if (data.success && data.url) {
+                    showToast("Immagine caricata!", "success");
+                    document.getElementById('new-badge-icon').value = data.url;
+                    document.getElementById('selected-icon-preview').innerHTML = getBadgeIconHtml(data.url, 'max-w-full max-h-full object-contain', document.getElementById('new-badge-icon-color').value);
+                    closeIconPicker();
+                    // Clear the icon grid so it refetches uploaded icons next time it's opened
+                    document.getElementById('icon-grid').innerHTML = '';
+                } else {
+                    showToast(data.message || "Errore upload", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Errore di rete", "error");
+            } finally {
+                input.value = ''; // Reset input
+            }
+        }
+
+        // --- GESTIONE BADGES CUSTOM ---
+        let editingBadgeId = null;
+
+        function getBadgeIconHtml(iconData, extraClasses = '', iconColor = '') {
+            if (!iconData) return '';
+            const cIcon = iconData.trim();
+            if (cIcon === '') return '';
+
+            // Check if it's an image URL
+            if (cIcon.match(/\.(jpeg|jpg|gif|png|webp|svg)$/i) || cIcon.includes('/')) {
+                if (iconColor) {
+                    return `<span class="inline-block ${extraClasses}" style="width:1.2em; height:1.2em; mask-image:url('${cIcon}'); -webkit-mask-image:url('${cIcon}'); mask-size:contain; -webkit-mask-size:contain; mask-repeat:no-repeat; -webkit-mask-repeat:no-repeat; mask-position:center; -webkit-mask-position:center; background-color:${iconColor};"></span>`;
+                } else {
+                    return `<img src="${cIcon}" class="h-[1.2em] w-auto inline-block object-contain ${extraClasses}" alt="Icon" />`;
+                }
+            } else {
+                const iconClass = cIcon.startsWith('bi-') && !cIcon.includes(' ') ? `bi ${cIcon}` : cIcon;
+                const styleStr = iconColor ? `style="color:${iconColor};"` : '';
+                return `<i class="${iconClass} ${extraClasses}" ${styleStr}></i>`;
+            }
+        }
+
+        function renderBadgesGrid() {
+            const grid = document.getElementById('badges-grid');
+            if (!grid) return;
+
+            grid.innerHTML = '';
+            if (globalBadges.length > 0) {
+                globalBadges.forEach(b => {
+                    const textColorStyle = b.text_color ? `color:${b.text_color};` : '';
+                    const iconStyle = b.icon_color ? `color:${b.icon_color};` : '';
+
+                    grid.innerHTML += `
+                        <div class="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex flex-col justify-between items-center text-center relative pointer-events-auto h-28 group">
+                            <span class="inline-flex items-center justify-center text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full w-max max-w-[90%] truncate mt-1" style="background-color:${b.color}; ${textColorStyle}" title="${escapeHTML(b.label)}">
+                                ${getBadgeIconHtml(b.icon, 'mr-1.5', b.icon_color || '#ffffff')} ${escapeHTML(b.label)}
+                            </span>
+                            
+                            <div class="flex items-center gap-1 mt-auto bg-gray-50 px-2 py-1 rounded-lg border border-gray-100">
+                                <button onclick="editBadge(${b.id})" class="text-gray-400 hover:text-brand p-1.5 rounded-lg hover:bg-white transition-colors" title="Modifica">
+                                    <i class="bi bi-pencil-fill text-sm"></i>
+                                </button>
+                                <div class="w-px h-4 bg-gray-300 mx-1"></div>
+                                <button onclick="cloneBadge(${b.id})" class="text-gray-400 hover:text-blue-500 p-1.5 rounded-lg hover:bg-white transition-colors" title="Clona">
+                                    <i class="bi bi-copy text-sm"></i>
+                                </button>
+                                <div class="w-px h-4 bg-gray-300 mx-1"></div>
+                                <button onclick="openConfirmModal('Elimina Badge', 'Vuoi eliminare il badge <b>${escapeHTML(b.label)}</b>? Verrà rimosso da tutti i prodotti a cui è attualmente assegnato.', 'Elimina', () => deleteBadge(${b.id}), true)" 
+                                    class="text-red-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-white transition-colors" title="Elimina">
+                                    <i class="bi bi-trash-fill text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                grid.innerHTML = `<div class="col-span-full py-8 text-center text-gray-400 border border-dashed border-gray-300 rounded-xl mb-4">Ancora nessun badge creato</div>`;
+            }
+        }
+
+        function editBadge(id) {
+            const b = globalBadges.find(x => x.id == id);
+            if (!b) return;
+
+            editingBadgeId = b.id;
+            document.getElementById('new-badge-label').value = b.label;
+            document.getElementById('new-badge-color').value = b.color || '#00a65a';
+            document.getElementById('new-badge-text-color').value = b.text_color || '#ffffff';
+            document.getElementById('new-badge-icon-color').value = b.icon_color || '#ffffff';
+            document.getElementById('new-badge-icon').value = b.icon || '';
+            document.getElementById('selected-icon-preview').innerHTML = b.icon ? getBadgeIconHtml(b.icon, '', b.icon_color || '#ffffff') : `<i class="bi bi-slash-circle text-gray-300"></i>`;
+            document.getElementById('selected-icon-preview-box').style.backgroundColor = b.color || '#00a65a';
+
+            document.getElementById('badge-form-title').innerHTML = `<i class="bi bi-pencil-fill text-brand"></i> Modifica Badge`;
+            document.getElementById('cancel-badge-edit').classList.remove('hidden');
+            const btn = document.getElementById('btn-save-badge');
+            btn.innerHTML = `<i class="bi bi-save"></i> Salva Modifiche`;
+            btn.classList.replace('bg-gray-900', 'bg-brand');
+            btn.classList.replace('hover:bg-black', 'hover:bg-brand-dark');
+
+            // Scroll to form
+            window.scrollTo({ top: document.getElementById('panel-badges').offsetTop - 100, behavior: 'smooth' });
+        }
+
+        function cancelBadgeEdit() {
+            editingBadgeId = null;
+            document.getElementById('new-badge-label').value = '';
+            document.getElementById('new-badge-color').value = '#00a65a';
+            document.getElementById('new-badge-text-color').value = '#ffffff';
+            document.getElementById('new-badge-icon-color').value = '#ffffff';
+            document.getElementById('new-badge-icon').value = 'bi-star-fill';
+            document.getElementById('selected-icon-preview').innerHTML = `<i class="bi bi-star-fill"></i>`;
+            document.getElementById('selected-icon-preview-box').style.backgroundColor = '#00a65a';
+
+            document.getElementById('badge-form-title').innerHTML = `<i class="bi bi-tag-fill text-[#CDA45E]"></i> Crea Nuovo Badge Custom`;
+            document.getElementById('cancel-badge-edit').classList.add('hidden');
+
+            const btn = document.getElementById('btn-save-badge');
+            btn.innerHTML = `<i class="bi bi-plus-circle"></i> Crea Badge`;
+            btn.classList.replace('bg-brand', 'bg-gray-900');
+            btn.classList.replace('hover:bg-brand-dark', 'hover:bg-black');
+        }
+
+        function cloneBadge(id) {
+            const b = globalBadges.find(x => x.id == id);
+            if (!b) return;
+
+            cancelBadgeEdit(); // Reset to "Create" mode
+            document.getElementById('new-badge-label').value = b.label + " (Copia)";
+            document.getElementById('new-badge-color').value = b.color || '#00a65a';
+            document.getElementById('new-badge-text-color').value = b.text_color || '#ffffff';
+            document.getElementById('new-badge-icon-color').value = b.icon_color || '#ffffff';
+            document.getElementById('new-badge-icon').value = b.icon || '';
+            document.getElementById('selected-icon-preview').innerHTML = b.icon ? getBadgeIconHtml(b.icon, '', b.icon_color || '#ffffff') : `<i class="bi bi-slash-circle text-gray-300"></i>`;
+            document.getElementById('selected-icon-preview-box').style.backgroundColor = b.color || '#00a65a';
+
+            window.scrollTo({ top: document.getElementById('panel-badges').offsetTop - 100, behavior: 'smooth' });
+            showToast("Badge clonato! Modifica e salva come nuovo.", "success");
+        }
+
+        async function saveBadge() {
+            const label = document.getElementById('new-badge-label').value.trim();
+            const color = document.getElementById('new-badge-color').value.trim();
+            const text_color = document.getElementById('new-badge-text-color').value.trim();
+            const icon_color = document.getElementById('new-badge-icon-color').value.trim();
+            const icon = document.getElementById('new-badge-icon').value.trim();
+
+            if (!label) { showToast("Scrivi l'etichetta del badge!", "error"); return; }
+
+            const actionName = editingBadgeId ? 'edit_badge' : 'add_badge';
+            const payload = { action: actionName, label: label, color: color, text_color: text_color, icon_color: icon_color, icon: icon };
+            if (editingBadgeId) payload.id = editingBadgeId;
+
+            try {
+                const res = await apiFetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(editingBadgeId ? "Badge aggiornato!" : "Badge creato!", "success");
+                    cancelBadgeEdit();
+                    loadAllData();
+                } else {
+                    showToast(data.message || "Errore nel salvataggio", "error");
+                }
+            } catch (e) { showToast("Errore di rete", "error"); }
+        }
+
+        async function deleteBadge(id) {
+            try {
+                const res = await apiFetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'delete_badge', id: id }) });
+                const data = await res.json();
+                if (data.success) {
+                    showToast("Badge eliminato", "success");
+                    if (editingBadgeId == id) cancelBadgeEdit();
+                    loadAllData();
+                } else {
+                    showToast("Impossibile eliminare", "error");
+                }
+            } catch (e) { showToast("Errore di rete", "error"); }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const bgColorPicker = document.getElementById('new-badge-color');
+            const iconColorPicker = document.getElementById('new-badge-icon-color');
+            const iconInput = document.getElementById('new-badge-icon');
+            const previewBox = document.getElementById('selected-icon-preview-box');
+            const previewIconCtn = document.getElementById('selected-icon-preview');
+
+            if (bgColorPicker && previewBox) {
+                bgColorPicker.addEventListener('input', (e) => {
+                    previewBox.style.backgroundColor = e.target.value;
+                });
+            }
+
+            if (iconColorPicker && previewIconCtn && iconInput) {
+                iconColorPicker.addEventListener('input', (e) => {
+                    previewIconCtn.innerHTML = getBadgeIconHtml(iconInput.value, '', e.target.value);
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>
